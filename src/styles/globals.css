@@ -1,0 +1,2307 @@
+/* ── LES @import D'ABORD, SANS EXCEPTION ────────────────────────────────────
+ *
+ * CSS exige que toute règle @import précède les autres instructions. Le lien
+ * Google Fonts était placé APRÈS les directives @tailwind : le navigateur le
+ * rejetait purement et simplement, et l'application tournait depuis lors sur la
+ * fonte de secours du système — sans que rien d'autre ne casse, ce qui explique
+ * que le défaut ait pu passer inaperçu.
+ *
+ * Il est en tête, et AVANT l'import local : postcss-import recopie apple.css sur
+ * place à la compilation, ce qui poserait des règles devant l'import distant et
+ * reproduirait exactement la même erreur.
+ *
+ * Typographie reprise de Plane : Inter pour le texte, IBM Plex Mono pour le
+ * code et les références (PROJ-42). Inter est chargée en VARIABLE (un seul
+ * fichier, 100→900) parce que Plane s'appuie sur un « regular » à 450 et non à
+ * 400 — un demi-cran plus dense, qui tient la lecture d'une liste sans passer
+ * pour du gras. Ce poids n'existe pas dans une fonte statique.
+ *
+ * `display=swap` : le texte s'affiche immédiatement dans la fonte de secours
+ * puis bascule, plutôt que de laisser une page blanche le temps du
+ * téléchargement. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Elms Sans — ancienne fonte applicative, conservée comme secours pour les
+   installations où elle est déjà présente localement. */
+@font-face {
+  font-family: 'Elms Sans'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('/fonts/ElmsSans-Regular.woff2') format('woff2'), url('/fonts/ElmsSans-Regular.woff') format('woff');
+}
+@font-face {
+  font-family: 'Elms Sans'; font-style: normal; font-weight: 500; font-display: swap;
+  src: url('/fonts/ElmsSans-Medium.woff2') format('woff2'), url('/fonts/ElmsSans-Medium.woff') format('woff');
+}
+@font-face {
+  font-family: 'Elms Sans'; font-style: normal; font-weight: 600; font-display: swap;
+  src: url('/fonts/ElmsSans-SemiBold.woff2') format('woff2'), url('/fonts/ElmsSans-SemiBold.woff') format('woff');
+}
+@font-face {
+  font-family: 'Elms Sans'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('/fonts/ElmsSans-Bold.woff2') format('woff2'), url('/fonts/ElmsSans-Bold.woff') format('woff');
+}
+
+@layer base {
+  /* Palette: zinc dark base (not pure black) + accents.
+     Accent primary  #CB2957 (raspberry) -> 343 66% 48%  (white text on it)
+     Accent info     #BBE0EF (sky)     -> 200 58% 84%
+     Deep surface    #161E54 (navy)    -> 232 59% 21%
+     Base is a zinc-950-ish neutral kept slightly warm-neutral, never #000. */
+  /* ── The accent ─────────────────────────────────────────────────────────
+     #C6F91F — hsl(74 95% 55%). One fact governs every use of it: its relative
+     luminance is 0.80, brighter than most "light" greys. That means:
+
+       · dark ink on it, never white (white sits at 1.2:1 — invisible);
+       · as TYPE or as a hairline it only works on a dark ground, where it
+         reaches 15:1. On white it is 1.2:1, so light surfaces use the deepened
+         cut (--primary-soft) for anything drawn in the colour, and keep the
+         bright one for fills that carry dark text on top.
+
+     Both cuts share the hue, so the two read as one colour used two ways
+     rather than as two colours.                                             */
+
+  :root,
+  .dark {
+    /* Darker than the previous skin by about five points of lightness across
+       every plane. The old base (#171615) was a grey that happened to be dim;
+       against it the accent had to fight, and the card/page/border ramp was
+       compressed into four points of lightness so nothing read as raised. The
+       ramp below keeps the same ordering with room between the steps. */
+    /* ── Palette Plane ────────────────────────────────────────────────────
+       Reprise de @makeplane/propel (variables.css), convertie d'oklch en HSL
+       parce que c'est le format que consomment déjà tous les tokens ici.
+
+       Ce qui la caractérise, et qu'il ne faut pas « corriger » : les gris ne
+       sont pas neutres. Ils portent tous une teinte froide de 201°, très
+       faiblement saturée (4 %). C'est ce qui empêche une interface aussi
+       sombre de virer au brun sur les dalles chaudes, et ce qui fait que le
+       bleu de marque s'y pose sans jurer — il partage leur teinte.
+
+       L'échelle sombre : canvas 5,9 % → surface 8 % → élevé 10-12 % →
+       bordure 14 %. Quatre plans en huit points de luminosité, ce qui suffit
+       parce que la teinte commune les fait lire comme une famille. */
+    /* 11/10/2026 : toute l'échelle sombre descend de deux à cinq points. Le
+       charbon d'avant (carte à 11 %, filet à 20 %) tirait vers le gris ; on
+       reste dans la même teinte froide de 220°, mais plus près du noir, et
+       les écarts entre plans sont conservés pour que rien ne se confonde. */
+    --background: 220 10% 3.5%;         /* quasi-noir — contenu des onglets */
+    --foreground: 220 33% 94%;          /* neutral-1200 */
+
+    /* ── Hiérarchie de texte de Plane ─────────────────────────────────────
+       Quatre crans, pas deux. C'est ce qui donne à leur interface son aspect
+       DOUX : le texte principal n'est jamais blanc pur (90 % et non 100 %),
+       et chaque cran suivant descend de dix points. Sur un fond à 6 %, du
+       blanc pur produit un contraste de 19:1 — techniquement excellent,
+       visuellement dur, et fatigant sur une liste qu'on lit toute la journée.
+       À 90 %, on est encore à 15:1, très au-delà du seuil.
+
+       `secondary` sert aux libellés qui accompagnent une valeur, `tertiary`
+       aux métadonnées (dates, compteurs), `placeholder` au texte qui n'est
+       pas encore saisi. */
+    --text-secondary: 219 20% 80%;
+    --text-tertiary: 219 13% 65%;
+    --text-placeholder: 218 11% 52%;
+
+    --card: 220 8% 8%;                   /* charbon foncé — cartes, champs */
+    --card-foreground: 220 33% 94%;
+
+    /* Catalogue card stage — the plate the agent portrait sits on. Deliberately
+       darker than the card AND than the page: the 3D template icons are gold
+       objects lit against a dark set, so the tile is their backdrop, not just
+       another surface tint. Kept dark in both themes so an icon looks the same
+       wherever it is shown. */
+    --catalog-stage: 220 9% 2.5%;       /* darkest plane, neutral charcoal like the rest */
+
+    --popover: 220 8% 10.5%;            /* charbon — flotte au-dessus de la carte */
+    --popover-foreground: 220 33% 94%;
+
+    /* ── Accent system ────────────────────────────────────────────────────
+       Lime  #C6F91F → 74 95% 55%   (the accent — CTAs, focus, active states)
+       Teal  #378F98 → 186 47% 41%  (cool anchor — secondary accent, links)
+       Aqua  #AFE9F0 → 187 68% 81%  (soft light — info surfaces / badges)
+
+       `--accent-coral` keeps its name and points at the lime: it is referenced
+       across the app as "the warm pop" slot, and repointing one value is safer
+       than renaming a token in every component that reads it. */
+    /* ── Palette Hunar (04/10/2026) ─────────────────────────────────────────
+       L'app reprend le registre du site (refait sur hunar.ai le 03/10) : une
+       encre marine #0F1728, des gris froids vers 220°, et UN accent — le bleu
+       #006EDD (210° 100 % 43 %), #0057C2 au survol. En sombre, les plans sont
+       le marine des bandeaux sombres du site (#0B1220) plutôt qu'un noir
+       neutre. Elle remplace la palette Atlas (noir, blanc, violet #D22EFF) ;
+       les commentaires plus bas qui parlent de lime ou de violet décrivent un
+       ancien réglage et l'ordre des plans, pas les valeurs.
+
+       `--primary` redevient la couleur : les boutons pleins sont des pilules
+       bleues à texte blanc, comme « Book a demo » sur le site, dans les deux
+       thèmes. `--primary-soft` est le bleu des liens et des icônes dessinés
+       dans l'accent, ouvert en sombre (#5AA8FF) pour tenir sur le marine. */
+    /* `--accent-coral` garde son nom (il est lu dans toute l'app comme « le
+       créneau accent ») et porte le bleu ; `--accent-teal` en est le cran de
+       survol. */
+    --accent-coral: 244 75% 56.3%;        /* #463ce3 */
+    --accent-coral-foreground: 0 0% 100%;
+    --accent-teal: 244 78% 62%;          /* #5b52ea, le cran de survol en sombre */
+    --accent-teal-foreground: 0 0% 100%;
+    --accent-aqua: 243 100% 82.2%;       /* #a9a4ff */
+    --accent-aqua-foreground: 244 60% 18%;
+
+    /* Les boutons pleins en sombre : la pilule bleue, texte blanc (4,6:1). */
+    --primary: 244 75% 56.3%;             /* #463ce3 */
+    --primary-foreground: 0 0% 100%;
+
+    /* Le bleu ouvert (#5AA8FF) pour le texte et les icônes DESSINÉS dans
+       l'accent sur le marine : à 45 % il tomberait sous 4:1. */
+    --primary-soft: 243 100% 82.2%;      /* #a9a4ff, l'accent dessiné sur fond sombre */
+    /* Secondary accent — soft sage green (success badges). */
+    --accent-2: 140 40% 65%;
+    --accent-2-foreground: 140 35% 18%;
+
+    --secondary: 220 8% 10.5%;          /* charbon neutre */
+    --secondary-foreground: 220 33% 94%;
+
+    --muted: 220 8% 10.5%;
+    --muted-foreground: 219 13% 65%;    /* = --text-tertiary */
+
+    --accent: 220 8% 13.5%;
+    --accent-foreground: 220 33% 94%;
+
+    /* Info accent — pale aqua #AFE9F0 for highlights, links, info badges */
+    --info: 212 100% 85%;
+    --info-foreground: 214 80% 16%;
+
+    /* Deep teal surface for emphasis panels (harmonises with the accent trio). */
+    --surface-deep: 220 10% 11%;
+
+    --destructive: 0 72% 51%;          /* red-500 */
+    --destructive-foreground: 240 5% 96%;
+
+    --border: 220 8% 15.5%;             /* neutral — le filet reste lisible sur la carte */
+    --input: 220 8% 17%;
+    /* Focus dans l'accent plutôt qu'en gris : sur un fond aussi sombre, c'est
+       le seul anneau qu'on voie réellement. */
+    --ring: 244 78% 62%;                /* #5b52ea */
+
+    --sidebar: 220 10% 2.5%;            /* noir — s'efface derrière le contenu */
+    --sidebar-foreground: 219 10% 65%;
+    --sidebar-accent: 220 8% 11%;       /* élément actif — se détache du noir */
+
+    /* Service-dashboard shell: three planes that get LIGHTER left to right —
+       the ground under the icon rail (darkest), the contextual panel, then the
+       content (--background, lightest). Every skin keeps that ordering.
+       En sombre, le rail et le panneau sont désormais du noir franc : 1,2 % et
+       2,4 %, sous le contenu à 3,5 %. Les filets et l'élément actif à 11 %
+       portent la séparation que la luminosité seule ne donne plus. */
+    --sd-ground: 220 12% 1.2%;
+    --sd-panel: 220 10% 2.4%;
+
+    /* Le rayon de TOUTE l'app. Il valait 0,3 rem — des angles presque droits,
+       choisis « sobres », qui donnaient surtout des boîtes coupées au carré.
+       Rien dans l'interface n'a d'angle vif : ni les cartes, ni les champs, ni
+       les menus. Un seul jeton suffit à le dire, parce que l'échelle Tailwind
+       (`sm`/`md`/`lg`/`xl`/`2xl`) en dérive entièrement — voir tailwind.config.ts. */
+    /* 1 rem depuis le 04/10/2026 : la DA du produit, ce sont « les bords bien
+       arrondis » (cartes du site à 24 px, contrôles en pilule). L'échelle
+       Tailwind en dérive entièrement — sm 12, md 14, lg 16, xl 20, 2xl 24 —
+       donc une seule ligne règle toute l'interface. Les SECTIONS pleine
+       largeur restent à angles droits : un bandeau arrondi a été essayé sur le
+       site et refusé. */
+    --radius: 1rem;
+
+    /* ── Échelle typographique de Plane ───────────────────────────────────
+       Elle est nommée par la TAILLE en pixels, pas par un rang abstrait
+       (sm/md/lg). C'est un choix qui se défend : dans une interface dense, on
+       raisonne en « ce libellé fait 11, cette ligne fait 13 », et un nom
+       relatif oblige à retenir une table de correspondance pour arbitrer entre
+       deux valeurs voisines.
+
+       Les crans serrés du bas — 9, 10, 11, 12, 13 — sont le cœur du système.
+       C'est là que se joue la densité : une liste de work items empile un
+       libellé de 10, une référence de 11 et un titre de 13, et un demi-cran
+       d'écart suffit à hiérarchiser sans changer de graisse. */
+    --text-9: 0.5625rem;
+    --text-10: 0.625rem;
+    --text-11: 0.6875rem;
+    --text-12: 0.75rem;
+    --text-13: 0.8125rem;
+    --text-14: 0.875rem;
+    --text-16: 1rem;
+    --text-18: 1.125rem;
+    --text-20: 1.25rem;
+    --text-24: 1.5rem;
+    --text-28: 1.75rem;
+    --text-32: 2rem;
+    --text-40: 2.5rem;
+
+    /* Graisses : le « regular » à 450 est la signature de Plane. */
+    --font-weight-light: 300;
+    --font-weight-regular: 450;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+
+    /* Interlettrage : quatre crans, tous minuscules. À ces tailles un écart
+       plus marqué se voit comme un défaut plutôt que comme un réglage. */
+    --tracking-extra-tight: -0.004em;
+    --tracking-tight: -0.002em;
+    --tracking-default: 0em;
+    --tracking-wide: 0.002em;
+
+    /* ── Ombres ───────────────────────────────────────────────────────────
+       Deux familles, et la distinction porte le sens : `raised` pour ce qui
+       est POSÉ sur la page (carte, ligne active), `overlay` pour ce qui
+       FLOTTE au-dessus (menu, dialogue). Les premières sont presque
+       invisibles — 3 à 6 % d'opacité — parce qu'une carte n'a pas à décoller ;
+       les secondes portent loin, parce qu'un menu doit se détacher de ce qu'il
+       recouvre.
+
+       La teinte 41/47/61 n'est pas un gris neutre : c'est un bleu-gris, assorti
+       aux surfaces. Une ombre noire pure sur ces fonds paraît sale. */
+    --shadow-raised-100: 0px 1px 2px 0px rgb(15 23 40 / 0.06);
+    --shadow-raised-200: 0px 1px 2px 0px rgb(15 23 40 / 0.05), 0px 10px 24px -16px rgb(15 23 40 / 0.28);
+    --shadow-raised-300: 0px 2px 4px 0px rgb(15 23 40 / 0.05), 0px 18px 36px -20px rgb(15 23 40 / 0.32);
+    --shadow-overlay-100: 0px 20px 50px -24px rgb(15 23 40 / 0.35);
+    --shadow-overlay-200: 0px 40px 90px -40px rgb(15 23 40 / 0.5), 0px 12px 30px -18px rgb(15 23 40 / 0.22);
+
+    /* Épaisseurs de filet et gabarits. */
+    --border-width-sm: 1px;
+    --border-width-md: 1.5px;
+    --border-width-lg: 2px;
+    --height-header: 3.25rem;
+    --padding-page: 1.35rem;
+  }
+
+  /* Light mode — soft warm-neutral surfaces, keep deep-blue accent for brand continuity. */
+  .light {
+    /* Palette Plane, versant clair. Même principe : des gris légèrement froids
+       (201-210°) plutôt que neutres, pour que le bleu de marque appartienne à
+       la même famille que les surfaces.
+
+       Le contenu est blanc pur et les plans secondaires descendent à peine —
+       95 % pour le fond de barre, 92 % pour le filet. Un écart plus large
+       donnerait des zones grises qui se disputent l'attention du contenu. */
+    --background: 0 0% 100%;           /* neutral-white — la zone de contenu */
+    --foreground: 221 46% 11%;          /* neutral-1100, pas neutral-1200 */
+
+    /* Le texte principal est le cran SECONDARY et non le plus sombre : sur
+       blanc, un quasi-noir donne un contraste dur et un gris de lecture à
+       20 % reste à 12,6:1. Le cran le plus sombre est réservé aux titres, où
+       la densité de texte est faible. */
+    --text-secondary: 219 16% 35%;
+    --text-tertiary: 220 12% 45%;
+    --text-placeholder: 219 11% 62%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 221 46% 11%;
+
+    /* Same dark stage on white cards — lifted a touch so it reads as a tile
+       rather than a hole punched through the card. */
+    --catalog-stage: 221 46% 11%;       /* #0F1728 — the site's ink, a navy tile */
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 221 46% 11%;
+
+    /* L'accent sur blanc : le bleu du site #006EDD, 4,9:1 avec du blanc
+       dessus ; #0057C2 au survol. */
+    --accent-coral: 244 75% 56.3%;        /* #463ce3 */
+    --accent-coral-foreground: 0 0% 100%;
+    --accent-teal: 243 65% 51.2%;        /* #3a31d4, le cran de survol */
+    --accent-teal-foreground: 0 0% 100%;
+    --accent-aqua: 244 100% 97%;
+    --accent-aqua-foreground: 244 65% 40%;
+
+    /* Les boutons pleins en clair : la pilule bleue du site, texte blanc. */
+    --primary: 244 75% 56.3%;            /* #463ce3 */
+    --primary-foreground: 0 0% 100%;
+
+    /* Le bleu, un cran plus sombre, pour ce qui est DESSINÉ dans l'accent
+       (liens, icônes) : 5,1:1 sur blanc. */
+    --primary-soft: 244 75% 56.3%;       /* #463ce3 : 7:1 sur blanc */
+    --accent-2: 140 40% 42%;            /* sage green (success) */
+    --accent-2-foreground: 0 0% 100%;
+
+    --secondary: 222 30% 96%;           /* neutral-300 */
+    --secondary-foreground: 221 46% 11%;
+
+    --muted: 222 30% 96%;
+    --muted-foreground: 220 12% 45%;    /* = --text-secondary */
+
+    --accent: 220 27% 94%;              /* neutral-400 */
+    --accent-foreground: 221 46% 11%;
+
+    --info: 213 90% 96%;               /* aqua */
+    --info-foreground: 213 100% 30%;
+
+    --surface-deep: 221 49% 8%;       /* deep teal */
+
+    --destructive: 0 65% 50%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 220 23% 92%;              /* neutral-400 */
+    --input: 220 23% 90%;
+    --ring: 244 78% 62%;                /* #5b52ea */
+
+    /* Le canvas de Plane : la barre latérale est le gris, le contenu est le
+       blanc. C'est l'inverse de beaucoup d'interfaces, et c'est ce qui fait que
+       le contenu paraît posé DEVANT plutôt que creusé dedans. */
+    --sidebar: 225 33% 98%;             /* neutral-300 */
+    --sidebar-foreground: 219 16% 35%;
+    --sidebar-accent: 244 90% 96%;      /* lavis de l'accent : élément actif */
+
+    --sd-ground: 222 24% 93%;
+    --sd-panel: 225 33% 98%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body,
+  #root {
+    @apply h-full;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+  :root {
+    --highlight: oklch(0.852 0.199 91.936);
+    --brand: oklch(0.56 0.19 255);
+  }
+  .dark {
+    --highlight: oklch(0.852 0.199 91.936);
+    --brand: oklch(0.72 0.15 252);
+  }
+}
+
+/* Soften `text-primary` (and its opacity variants) globally — the raw #001BB7 deep
+   blue is too saturated for inline text, links and small icons. Solid backgrounds
+   (`bg-primary`, buttons) still use the original deep blue. */
+.text-primary { color: hsl(var(--primary-soft)) !important; }
+.text-primary\/90 { color: hsl(var(--primary-soft) / 0.9) !important; }
+.text-primary\/80 { color: hsl(var(--primary-soft) / 0.8) !important; }
+.text-primary\/70 { color: hsl(var(--primary-soft) / 0.7) !important; }
+.text-primary\/60 { color: hsl(var(--primary-soft) / 0.85) !important; }
+.text-primary\/50 { color: hsl(var(--primary-soft) / 0.75) !important; }
+.text-primary\/40 { color: hsl(var(--primary-soft) / 0.65) !important; }
+
+/* Capability chip on an agent card — a tint of its own colour, set inline as
+   `--chip`. Light mode darkens the label so 11px text stays legible on the
+   pale tint instead of washing out. */
+.agent-chip {
+  background-color: color-mix(in srgb, var(--chip) 15%, transparent);
+  color: var(--chip);
+}
+:root[data-theme="light"] .agent-chip,
+.light .agent-chip {
+  background-color: color-mix(in srgb, var(--chip) 13%, transparent);
+  color: color-mix(in srgb, var(--chip) 70%, #000);
+}
+
+/* Accent-2 utility classes (soft sage green) — usable as bg/text/border. */
+.bg-accent-2 { background-color: hsl(var(--accent-2)); }
+.bg-accent-2\/20 { background-color: hsl(var(--accent-2) / 0.2); }
+.bg-accent-2\/30 { background-color: hsl(var(--accent-2) / 0.3); }
+.text-accent-2 { color: hsl(var(--accent-2)); }
+.text-accent-2-foreground { color: hsl(var(--accent-2-foreground)); }
+.border-accent-2 { border-color: hsl(var(--accent-2)); }
+
+/* Text selection + text caret pick up the coral accent — a small, global cue
+   that ties the whole UI back to the accent trio. (The bg-coral / text-teal-accent
+   / bg-aqua utilities themselves are generated by Tailwind, see tailwind.config.) */
+::selection { background: hsl(var(--accent-coral) / 0.26); }
+textarea, input, [contenteditable="true"] { caret-color: hsl(var(--accent-coral)); }
+
+/* Marketing site — darker canvas + animations */
+.marketing {
+  --background: 240 10% 4%;
+  --card: 240 8% 7%;
+  --secondary: 240 6% 11%;
+  --border: 240 6% 14%;
+  --muted-foreground: 240 5% 60%;
+  color-scheme: dark;
+  font-family: 'Inter', 'Elms Sans', 'Vend Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Le rendu de texte de Plane, repris tel quel.
+ *
+ * `font-variant-ligatures: none` n'est pas cosmétique ici : les ligatures
+ * d'Inter soudent « ti », « fi » ou « ff », ce qui est agréable dans un
+ * paragraphe et nuisible dans une liste de titres techniques qu'on balaie.
+ * L'antialiasing en niveaux de gris évite le liseré coloré des petits corps
+ * clairs sur fond sombre. */
+/* Le verrou des coques applicatives — voir useLockDocumentScroll. Le document
+ * ne défile pas tant qu'une coque est montée : seule sa zone de contenu le
+ * fait. Sans lui, le moindre débordement hors de la coque ajoutait une seconde
+ * barre de défilement qui faisait glisser toute l'application vers le haut. */
+html.app-shell-lock,
+html.app-shell-lock body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  font-variant-ligatures: none;
+  -webkit-font-variant-ligatures: none;
+  text-rendering: optimizeLegibility;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-font-smoothing: antialiased;
+  /* Le « regular » de Plane pèse 450, pas 400. */
+  font-weight: 450;
+}
+
+/* ── Service-dashboard skins ──────────────────────────────────────────────────
+   (supprimés le 30/11/2026) */
+/* Les dix-huit « skins » ont été supprimés le 30/11/2026 : l'app porte les
+   couleurs du site (bleu #0b3bd9, citron #c6f432, encre #0a0e1f), en clair et
+   en sombre, et rien d'autre. Les blocs `[data-skin=…]` qui vivaient ici sont
+   partis avec eux ; `paintTheme` ne pose plus l'attribut. */
+
+
+/* ── La typographie de l'application (19/11/2026, planche « Asphalt ») ────────
+   Posée sur <html data-typo="app"> de la sélection des organisations aux
+   tableaux de service (voir src/lib/appTypography.ts) ; le site public et la
+   connexion gardent la leur.
+
+   Une seule famille, Inter, en axe variable avec sa taille optique : les
+   grands titres prennent d'eux-mêmes le dessin « Display », plus serré. Deux
+   graisses : 400 pour tout ce qui se lit, 500 pour ce qui se repère (titres,
+   chiffres, boutons). Pas de gras : un 600 ou un 700 écrits dans un écran
+   retombent d'un cran. L'interlettrage reste neutre au corps courant et se
+   resserre avec la taille. Les étiquettes de section sont en petites
+   capitales espacées, les statuts en chasse fixe. */
+:root[data-typo="app"] {
+  --font-weight-regular: 400;
+  /* Des arrondis plus serrés : à 16 px, un onglet ou un bouton de 32 px devenait une pilule. */
+  --radius: 0.625rem;
+  /* 30/11/2026 : un cran de plus partout. En 500, un titre posé sur une carte
+     blanche ne tenait pas le poids de la colonne de chiffres à côté ; en 600
+     il tient, et le 400 du texte courant respire mieux par contraste. */
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+}
+
+/* Les titres de l'app : serrés, comme ceux du site. */
+:root[data-typo="app"] :is(h1, h2, h3) {
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+:root[data-typo="app"] :is(h4, h5, h6) {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+/* Le gris de second plan était trop pâle sur blanc pour du texte courant :
+   il passe de 41 % à 38 % de luminosité, soit 5,1:1 au lieu de 4,4:1. */
+:root.sd-brand.light {
+  --muted-foreground: 221 15% 38%;
+}
+:root[data-typo="app"] body,
+:root[data-typo="app"] .font-sans,
+:root[data-typo="app"] .font-stat-number,
+:root[data-typo="app"] .font-bitcount {
+  /* Inter (30/11/2026) : la famille du site, pour que le tableau et les pages
+     de présentation aient la même voix. Son axe optique fait prendre aux
+     grands titres le dessin « Display », plus serré, tout seul. Figtree
+     reste dessous comme secours. */
+  /* (10/12/2026) Funnel Sans, la voix du registre Swarm, comme sur les pages
+     de présentation ; Inter reste dessous comme secours. */
+  font-family: "Funnel Sans", "Inter", "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-optical-sizing: auto;
+}
+/* Les titres et les grands chiffres en Funnel Display, serrés. */
+:root[data-typo="app"] :is(h1, h2, h3, .font-stat-number, .font-bitcount, .text-2xl, .text-3xl, .text-4xl, .text-5xl) {
+  font-family: "Funnel Display", "Funnel Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+:root[data-typo="app"] body {
+  font-weight: 400;
+  letter-spacing: -0.006em;
+}
+:root[data-typo="app"] .font-mono {
+  font-family: "Geist Mono", "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  letter-spacing: 0;
+}
+
+/* Les corps : un cran au-dessus de l'ancienne échelle, plus dense. La planche
+   lit sa navigation à 15 px, ses libellés à 13-14, ses étiquettes à 12 ; nos
+   écrans descendaient à 10 et 11. Les jetons partagés montent d'un cran, et
+   les tailles écrites en dur dans les composants suivent. En dessous de 10 px
+   (axes, cases de heatmap), rien ne bouge : ce sont des repères, pas du texte. */
+:root[data-typo="app"] {
+  --text-10: 0.6875rem;
+  --text-11: 0.75rem;
+  --text-12: 0.8125rem;
+  --text-13: 0.875rem;
+  --text-14: 0.9375rem;
+  --fs-xs: 0.8125rem;
+  --lh-xs: 1.125rem;
+  --fs-sm: 0.9375rem;
+  --lh-sm: 1.375rem;
+}
+:root[data-typo="app"] .text-\[10px\] { font-size: 11px; }
+:root[data-typo="app"] .text-\[10\.5px\] { font-size: 11.5px; }
+:root[data-typo="app"] .text-\[11px\] { font-size: 12px; }
+:root[data-typo="app"] .text-\[11\.5px\] { font-size: 12.5px; }
+:root[data-typo="app"] .text-\[12px\] { font-size: 13px; }
+:root[data-typo="app"] .text-\[12\.5px\] { font-size: 13.5px; }
+:root[data-typo="app"] .text-\[13px\] { font-size: 14px; }
+:root[data-typo="app"] .text-\[13\.5px\] { font-size: 14.5px; }
+:root[data-typo="app"] .text-\[14px\] { font-size: 15px; }
+:root[data-typo="app"] .text-\[14\.5px\] { font-size: 15px; }
+
+/* Les graisses : 400 et 500, rien au-delà dans le corps de l'interface. */
+:root[data-typo="app"] .font-regular { font-weight: 400; }
+:root[data-typo="app"] .font-semibold { font-weight: 500; }
+:root[data-typo="app"] :is(.font-bold, .font-extrabold) { font-weight: 600; }
+:root[data-typo="app"] :is(h1, h2, h3) { font-weight: 500; }
+:root[data-typo="app"] :is(b, strong) { font-weight: 600; }
+
+/* L'interlettrage suit la taille : neutre en dessous de 16 px, puis de plus en
+   plus serré, comme le titre de page (22/28) et les grands chiffres. */
+:root[data-typo="app"] :is(h1, h2, h3, .tracking-tight) { letter-spacing: -0.014em; }
+:root[data-typo="app"] :is(
+  .text-lg, .text-xl, .text-\[17px\], .text-\[18px\], .text-\[20px\]
+) { letter-spacing: -0.012em; }
+:root[data-typo="app"] :is(
+  .text-2xl, .text-\[22px\], .text-\[24px\], .text-\[26px\]
+) { letter-spacing: -0.02em; }
+:root[data-typo="app"] :is(
+  .text-3xl, .text-4xl, .text-5xl, .text-6xl,
+  .text-\[28px\], .text-\[30px\], .text-\[32px\], .text-\[36px\], .text-\[40px\], .text-\[48px\]
+) { letter-spacing: -0.028em; line-height: 1.1; }
+
+/* Les chiffres : 500, alignés en colonne. */
+:root[data-typo="app"] :is(.font-stat-number, .font-bitcount) {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+:root[data-typo="app"] .tabular-nums { font-feature-settings: "tnum" 1, "calt" 1; }
+
+/* Les étiquettes en capitales (« MENU 3 », « AUTOMATIONS 12 ») : espacées,
+   jamais en gras. Un statut en chasse fixe garde son propre réglage. */
+:root[data-typo="app"] .uppercase:not(.font-mono) {
+  letter-spacing: 0.06em;
+  font-weight: 400;
+}
+
+/* Un statut d'exécution (« RUNNING », « SUCCEEDED ») : chasse fixe, capitales,
+   petit corps, posé sur une pastille teintée par le composant. */
+.status-mono {
+  font-family: "Geist Mono", "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* La page d'un agent (AgentHome) se règle sur la largeur qu'on lui laisse,
+   pas sur celle de la fenêtre : rail, panneau et volet de droite ouverts, elle
+   peut n'avoir que la moitié de l'écran. Les blocs passent alors à la ligne
+   au lieu de se serrer. */
+.ah-root { container-type: inline-size; }
+.ah-hero { grid-template-columns: minmax(0, 1fr); }
+.ah-avatar { display: none; }
+.ah-tiles { grid-template-columns: minmax(0, 1fr); }
+.ah-runs { grid-template-columns: minmax(0, 1fr); }
+@container (min-width: 620px) {
+  .ah-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (min-width: 760px) {
+  .ah-hero { grid-template-columns: 180px minmax(0, 1fr); }
+  .ah-avatar { display: flex; }
+  .ah-hero > .ah-tiles { grid-column: 1 / -1; }
+}
+.ah-main { grid-template-columns: minmax(0, 1fr); }
+.ah-pending ul { max-height: 420px; }
+@container (min-width: 1100px) {
+  .ah-runs { grid-template-columns: minmax(0, 1fr) 360px; }
+  /* Les demandes en attente prennent la colonne de droite, à la hauteur des
+     indicateurs et des tâches : leur liste défile dedans, elle n'allonge
+     pas la rangée. */
+  .ah-main { grid-template-columns: minmax(0, 1fr) 360px; }
+  .ah-main > .ah-pending { contain: size; }
+  .ah-pending ul { max-height: none; }
+}
+@container (min-width: 1360px) {
+  .ah-hero { grid-template-columns: 180px minmax(0, 1fr) minmax(0, 620px); }
+  .ah-hero > .ah-tiles { grid-column: auto; }
+}
+
+
+/* ── La DA de l'app : le registre Swarm (10/12/2026) ─────────────────────────
+   Le tableau de service prend la DA des pages de présentation, recopiées de
+   swarm-ai.framer.website à la demande de l'utilisateur (« applique son
+   design et sa DA à toutes mes pages y compris le dashboard ») :
+
+   · en clair, la page #f5f6f8, les surfaces blanches, les plans gris #e9eaee,
+     l'encre #0b0c13 et le second plan #5e616e ;
+   · en sombre, l'encre #0b0c13 devient la page, cartes #13141c, texte
+     #f1f2f6 et second plan #9799a8 ;
+   · les boutons pleins sont des pilules à l'encre (blanches en sombre) : la
+     couleur ne mène plus l'action, elle la marque ;
+   · ce qui est DESSINÉ dans l'accent (liens, icône active, anneau de focus)
+     prend le violet de la gamme, #3a2bff (#9d93ff en sombre) ;
+   · la gamme des particules, orange → corail → rose → magenta → violet,
+     reste aux graphiques, aux barres de progression et au texte « vivant »
+     (--swarm-ramp). */
+:root {
+  --color-accent: #3a2bff;
+  --color-accent-2: #5b4fff;          /* variante plus claire */
+  --color-accent-tint: #9d93ff;       /* texte et icônes sur fond sombre */
+  --swarm-ramp: linear-gradient(90deg, #ff9a1f 0%, #ff5a3c 28%, #ff2e63 50%, #c23bdc 74%, #3a2bff 100%);
+  /* --rainbow garde son nom (lu par les boutons pleins) et porte l'encre. */
+  --rainbow: linear-gradient(180deg, #23242e 0%, #0b0c13 100%);
+}
+:root.dark {
+  --rainbow: linear-gradient(180deg, #ffffff 0%, #e6e7ec 100%);
+}
+:root.sd-brand {
+  --primary: 233 27% 5.9%;            /* #0b0c13 */
+  --primary-foreground: 220 18% 96.7%;
+  --primary-soft: 244 100% 58.4%;      /* #3a2bff */
+  --ring: 244 100% 58.4%;
+  --accent-coral: 244 100% 58.4%;
+  --accent-teal: 244 100% 64%;
+}
+:root.sd-brand.dark {
+  --sd-ground: 231 30% 3.9%;          /* #07080d, le fond de la référence */
+  --sd-panel: 233 27% 5.9%;           /* #0b0c13 */
+  --background: 233 27% 5.9%;
+  --foreground: 228 23% 95.5%;        /* #f1f2f6 */
+  --card: 233 19% 9.2%;               /* #13141c */
+  --card-foreground: 228 23% 95.5%;
+  --popover: 234 18% 12%;             /* #191a24 */
+  --popover-foreground: 228 23% 95.5%;
+  --catalog-stage: 233 27% 4.5%;
+  --secondary: 234 17% 12.5%;
+  --secondary-foreground: 228 23% 95.5%;
+  --muted: 234 17% 12.5%;
+  --muted-foreground: 233 9% 62.5%;   /* #9799a8 */
+  --accent: 234 15% 15%;
+  --accent-foreground: 228 23% 95.5%;
+  --surface-deep: 233 27% 7.5%;
+  --border: 235 15% 16%;              /* #23242f */
+  --input: 235 15% 18%;
+  --sidebar: 231 30% 3.9%;
+  --sidebar-foreground: 233 9% 66%;
+  --sidebar-accent: 235 15% 14%;
+  --text-secondary: 228 15% 82%;
+  --text-tertiary: 233 9% 62.5%;
+  --text-placeholder: 233 8% 45%;
+
+  /* Pleins : la pilule blanche, l'encre écrite dessus. Dessinés : le violet
+     ouvert #9d93ff, 7:1 sur l'encre. */
+  --primary: 228 23% 95.5%;
+  --primary-foreground: 233 27% 5.9%;
+  --primary-soft: 246 100% 78.8%;     /* #9d93ff */
+  --ring: 246 100% 78.8%;
+  --accent-coral: 246 100% 70%;
+  --accent-teal: 246 100% 78.8%;
+}
+:root.sd-brand.light {
+  --sd-ground: 220 18% 96.7%;         /* #f5f6f8 — la page */
+  --sidebar: 220 18% 96.7%;
+  --sd-panel: 0 0% 100%;
+  --background: 0 0% 100%;
+  --foreground: 233 27% 5.9%;         /* #0b0c13 */
+  --card: 0 0% 100%;
+  --card-foreground: 233 27% 5.9%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 233 27% 5.9%;
+  --border: 228 13% 91%;              /* #e6e7ec */
+  --input: 228 12% 86%;
+  --secondary: 228 13% 93%;           /* #e9eaee, le plan gris de la référence */
+  --secondary-foreground: 233 27% 5.9%;
+  --muted: 220 18% 96.7%;
+  --muted-foreground: 229 8% 38%;     /* #5a5d6a : 6:1 sur blanc */
+  --accent: 228 13% 93%;
+  --accent-foreground: 233 27% 5.9%;
+  --surface-deep: 220 18% 98%;
+  --catalog-stage: 228 13% 93%;
+
+  /* La navigation : l'encre sur ses libellés, la plaque grise sur la ligne
+     ouverte. */
+  --sidebar-foreground: 229 8% 34%;
+  --sidebar-accent: 228 13% 91%;
+  --sidebar-border: 228 13% 91%;
+  --text-secondary: 229 10% 28%;
+  --text-tertiary: 229 8% 40%;
+  --text-placeholder: 229 8% 58%;
+
+  --primary: 233 27% 5.9%;
+  --primary-foreground: 220 18% 96.7%;
+  --primary-soft: 244 100% 58.4%;
+  --ring: 244 100% 58.4%;
+  --accent-coral: 244 100% 58.4%;
+  --accent-teal: 244 100% 52%;
+}
+
+/* Dotted canvas — the agent-in-dashboard page only. */
+.sd-agent-canvas {
+  background-color: #fafafb;
+  background-image: radial-gradient(circle, rgba(20, 22, 31, 0.055) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+@media (prefers-color-scheme: dark) {
+  /* Dark mode: plain background, no dotted texture. */
+  .sd-agent-canvas { background-color: hsl(var(--background)); background-image: none; }
+}
+:root[data-theme="light"] .sd-agent-canvas { background-color: #fafafb; background-image: radial-gradient(circle, rgba(20, 22, 31, 0.055) 1px, transparent 1px); }
+:root[data-theme="dark"] .sd-agent-canvas { background-color: hsl(var(--background)); background-image: none; }
+
+/* ── Agent orb — living blue-plasma "presence" (see components/AgentOrb.tsx) ── */
+.agent-orb {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  border-radius: 9999px;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 34% 28%, #e7f0ff 0%, #9dbcff 22%, #5c86f6 48%, #3a5fe0 72%, #2540b8 100%);
+  box-shadow:
+    inset 0 0 6px rgba(255, 255, 255, 0.55),
+    inset -3px -4px 8px rgba(20, 40, 120, 0.5);
+}
+.agent-orb--glow {
+  box-shadow:
+    inset 0 0 6px rgba(255, 255, 255, 0.55),
+    inset -3px -4px 8px rgba(20, 40, 120, 0.5),
+    0 0 14px 1px rgba(79, 125, 252, 0.5);
+}
+.agent-orb__blob {
+  position: absolute;
+  inset: -30%;
+  border-radius: 9999px;
+  mix-blend-mode: screen;
+  will-change: transform;
+}
+.agent-orb__blob--a {
+  background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.9), transparent 46%);
+  animation: orb-swirl 6.5s ease-in-out infinite;
+}
+.agent-orb__blob--b {
+  background: radial-gradient(circle at 58% 40%, rgba(160, 198, 255, 0.95), transparent 52%);
+  animation: orb-swirl 9.5s ease-in-out infinite reverse;
+}
+@keyframes orb-swirl {
+  0%, 100% { transform: translate(-9%, -7%) scale(1); }
+  50% { transform: translate(11%, 9%) scale(1.18); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-orb__blob { animation: none; }
+}
+
+@keyframes mkt-fade-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes mkt-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@keyframes mkt-pulse-ring {
+  0% { transform: scale(0.7); opacity: 0.6; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+@keyframes mkt-blob {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(20px, -30px) scale(1.05); }
+  66% { transform: translate(-20px, 20px) scale(0.95); }
+}
+@keyframes mkt-shimmer {
+  from { background-position: -200% 0; }
+  to   { background-position: 200% 0; }
+}
+@keyframes mkt-rise {
+  0% { transform: translateY(20px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+@keyframes mkt-dash {
+  to { stroke-dashoffset: -40; }
+}
+
+.mkt-fade-up { animation: mkt-fade-up 600ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.mkt-marquee { animation: mkt-marquee 35s linear infinite; }
+@keyframes mkt-marquee-reverse {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+.mkt-marquee-reverse { animation: mkt-marquee-reverse 40s linear infinite; }
+.mkt-pulse-ring { animation: mkt-pulse-ring 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+.mkt-blob { animation: mkt-blob 18s ease-in-out infinite; }
+.mkt-shimmer {
+  background-image: linear-gradient(110deg, transparent 30%, hsl(var(--primary-soft) / 0.18) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: mkt-shimmer 3s ease-in-out infinite;
+}
+.mkt-rise { animation: mkt-rise 800ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.mkt-dash { stroke-dasharray: 4 4; animation: mkt-dash 1.6s linear infinite; }
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Landing page skin — near-black canvas, cyan/magenta accents, hairline
+   panels. Scoped to `.amplify` so it never leaks into the dashboard or the
+   other marketing pages (which keep the `.marketing` tokens above).
+   ────────────────────────────────────────────────────────────────────────── */
+.amplify {
+  --amp-bg: #000007;
+  --amp-panel: rgba(255, 255, 255, 0.02);
+  --amp-panel-hi: rgba(255, 255, 255, 0.045);
+  --amp-line: rgba(255, 255, 255, 0.1);
+  --amp-line-soft: rgba(255, 255, 255, 0.06);
+  --amp-muted: rgba(255, 255, 255, 0.75);
+  --amp-faint: rgba(255, 255, 255, 0.36);
+  /* The lime, exactly as the product runs it (--primary). The marketing page is
+     a moving ground — paper at the hero, near-black three sections down — so it
+     needs both cuts of it, and which one a component takes depends on the tone
+     it is sitting on, not on what it is.
+
+     Bright: fills, and type on the dark canvas.
+     Deep:   type, hairlines and marks on paper, where the bright cut is 1.2:1
+             and effectively invisible. */
+  --amp-accent: #176995;
+  --amp-orange: #176995;
+  /* Near-black ink on the accent. White on this lime is 1.2:1 — the slab would
+     read as an empty green rectangle. */
+  --amp-on-accent: #FFFFFF;
+  --amp-accent-bright: #2893CC;
+  /* The paper cut. 6.2:1 on white and 4.7:1 on the deepest light tone (sand),
+     so it clears AA as body text on every light ground the site uses. */
+  --amp-accent-deep: #176995;
+  --amp-cyan: #2893CC;
+  /* Graphite — the second half of the palette. */
+  --amp-graphite: #a1a1aa;
+  background-color: var(--amp-bg);
+  color: #fff;
+  color-scheme: dark;
+  font-family: 'Geist', 'Elms Sans', ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Light sections — the landing alternates a near-black canvas with white
+   bands. Re-pointing the same tokens keeps every shared component working. */
+.amp-light {
+  --amp-panel: #f5f5f5;
+  --amp-panel-hi: #efefef;
+  --amp-line: rgba(0, 0, 7, 0.1);
+  --amp-line-soft: rgba(0, 0, 7, 0.07);
+  --amp-muted: rgba(0, 0, 7, 0.62);
+  --amp-faint: rgba(0, 0, 7, 0.45);
+  background-color: #fff;
+  color: #000007;
+}
+
+/* Dark bands dropped inside a light page (the `.amp-light` roots: solutions,
+   blog, FAQ). Without re-pointing the tokens the band inherits the light ink
+   and the light panel, which is how a heading ends up black-on-black and a
+   card white-on-white. No background here on purpose: these bands paint their
+   own (#000007 full-bleed, #08080a for the floating slabs). */
+.amp-dark {
+  --amp-panel: rgba(255, 255, 255, 0.02);
+  --amp-panel-hi: rgba(255, 255, 255, 0.045);
+  --amp-line: rgba(255, 255, 255, 0.1);
+  --amp-line-soft: rgba(255, 255, 255, 0.06);
+  --amp-muted: rgba(255, 255, 255, 0.75);
+  --amp-faint: rgba(255, 255, 255, 0.36);
+  color: #fff;
+}
+
+/* Hairline panel used for every card / table cell on the landing page. */
+.amp-panel {
+  background-color: var(--amp-panel);
+  border: 1px solid var(--amp-line);
+}
+/* Same surface without the hairline — the light stat cards. */
+.amp-plate { background-color: var(--amp-panel); }
+
+/* White card on a light band (challenges, FAQ, comparison table). */
+.amp-card-light {
+  background: #fff;
+  border: 1px solid rgba(0, 0, 7, 0.07);
+  box-shadow: 0 1px 2px rgba(0, 0, 7, 0.04);
+}
+
+/* Candy-stripe track behind the stat bars. The stripes are solid light grey
+   (not a low-alpha white) — that opacity is what makes the track read as a
+   printed band, and the translucent bar fills let it show through. */
+.amp-candy {
+  background-color: hsl(0 0% 96% / 0.02);
+  background-image: linear-gradient(
+    135deg,
+    hsl(0 0% 96%) 25%,
+    transparent 25.5%,
+    transparent 50%,
+    hsl(0 0% 96%) 50.5%,
+    hsl(0 0% 96%) 75%,
+    transparent 75.5%,
+    transparent
+  );
+  background-size: 10px 10px;
+}
+
+/* Vertical light bands running through the hero wash. The reference divides the
+   content column into 14 bands, each ramping up to ~60% of its width then
+   falling off, with a hard seam at the boundary — hence a single-band gradient
+   tiled by background-size rather than a symmetric repeating one. The layer is
+   masked by the wash itself so the bands never show over the bare black. */
+.amp-bands {
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(255, 255, 255, 0.17) 60%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  /* Fixed tile (rather than 100%/14) so the drift can loop on an exact
+     multiple of it — a percentage background-position would not line up. */
+  background-size: 140px 100%;
+  background-repeat: repeat-x;
+  animation: amp-bands-drift 26s linear infinite;
+}
+@keyframes amp-bands-drift {
+  to { background-position-x: 140px; }
+}
+
+/* Slow breathing on a coloured wash, so the band never sits perfectly still. */
+@keyframes amp-wash-drift {
+  0%, 100% { transform: scale(1) translate3d(0, 0, 0); opacity: 0.92; }
+  50% { transform: scale(1.06) translate3d(1.5%, -1%, 0); opacity: 1; }
+}
+.amp-wash-drift { animation: amp-wash-drift 16s ease-in-out infinite; will-change: transform; }
+
+/* Card lift shared by the solution / challenge grids. */
+.amp-lift { transition: transform 400ms cubic-bezier(0.16, 1, 0.3, 1), border-color 400ms ease, background-color 400ms ease; }
+.amp-lift:hover { transform: translateY(-6px); }
+.amp-zoom img, .amp-zoom svg { transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1); }
+.amp-zoom:hover img, .amp-zoom:hover svg { transform: scale(1.06); }
+
+/* Film grain over the coloured hero band — two turbulence layers (fine +
+   coarse) so the wash reads as printed rather than as a flat CSS gradient. */
+.amp-grain::before,
+.amp-grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.amp-grain::before {
+  opacity: 0.3;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+.amp-grain::after {
+  opacity: 0.14;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.35' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E");
+}
+
+/* Same noise dialled up, for small saturated areas — on an 11px rail the
+   default grain is too faint to register. Used with .amp-grain. */
+.amp-grain-strong::before { opacity: 0.6; }
+.amp-grain-strong::after { opacity: 0.34; mix-blend-mode: soft-light; }
+
+/* A row/tile that lights up in sequence — the delay is set inline per index,
+   so a list reads as being worked through rather than sitting still. */
+@keyframes amp-seq {
+  0%, 10% { opacity: 0.32; }
+  20%, 44% { opacity: 1; }
+  56%, 100% { opacity: 0.32; }
+}
+.amp-seq { animation: amp-seq 5.2s ease-in-out infinite; }
+
+/* Dashes crawling along a connector. */
+@keyframes amp-crawl { to { stroke-dashoffset: -32; } }
+.amp-crawl { animation: amp-crawl 1.9s linear infinite; }
+
+/* Concentric shield: the glow sweeps inward ring by ring via a stagger. */
+@keyframes amp-ring {
+  0%, 55%, 100% { stroke-opacity: 0.38; }
+  22% { stroke-opacity: 1; }
+}
+.amp-ring { animation: amp-ring 4.8s ease-in-out infinite; }
+
+/* ── Diagram accents ────────────────────────────────────────────────────────
+   Each solution/challenge visual reads its colours from these vars, so a single
+   class on the card re-tints the whole diagram. The palette is achromatic:
+   three values of grey, so the diagrams differ in weight rather than in hue. */
+.amp-viz {
+  --vz-accent: #E6E6E6;
+  --vz-neon: #B4B4B4;
+  --vz-line: rgba(230, 230, 230, 0.45);
+  --vz-fill: rgba(230, 230, 230, 0.07);
+  --vz-tile: rgba(230, 230, 230, 0.14);
+  --vz-glow: rgba(230, 230, 230, 0.6);
+  --vz-ink: #141414;
+}
+.amp-viz-grey {
+  --vz-accent: #a1a1aa;
+  --vz-neon: #d4d4d8;
+  --vz-line: rgba(161, 161, 170, 0.45);
+  --vz-fill: rgba(161, 161, 170, 0.07);
+  --vz-tile: rgba(161, 161, 170, 0.13);
+  --vz-glow: rgba(212, 212, 216, 0.55);
+  --vz-ink: #17171a;
+}
+.amp-viz-ember {
+  --vz-accent: #B4B4B4;
+  --vz-neon: #8f8f96;
+  --vz-line: rgba(180, 180, 180, 0.42);
+  --vz-fill: rgba(180, 180, 180, 0.07);
+  --vz-tile: rgba(180, 180, 180, 0.13);
+  --vz-glow: rgba(180, 180, 180, 0.55);
+  --vz-ink: #1b1b1e;
+}
+/* ── Same three, deepened for LIGHT bands ───────────────────────────────────
+   A light grey sits well under the 3:1 floor for graphics on the #f2f2f2 panels
+   of the challenge cards, so filled shapes and hairlines there read from the
+   deepened set instead. */
+.amp-viz-deep {
+  --vz-accent: #3a3a40;
+  --vz-neon: #5c5c64;
+  --vz-line: rgba(58, 58, 64, 0.5);
+  --vz-fill: rgba(58, 58, 64, 0.08);
+  --vz-tile: rgba(58, 58, 64, 0.16);
+  --vz-glow: rgba(58, 58, 64, 0.55);
+  --vz-ink: #f4f4f5;
+}
+.amp-viz-grey-deep {
+  --vz-accent: #55555c;
+  --vz-neon: #74747d;
+  --vz-line: rgba(85, 85, 92, 0.45);
+  --vz-fill: rgba(85, 85, 92, 0.07);
+  --vz-tile: rgba(85, 85, 92, 0.14);
+  --vz-glow: rgba(85, 85, 92, 0.5);
+  --vz-ink: #f2f2f3;
+}
+.amp-viz-ink {
+  --vz-accent: #1e1e22;
+  --vz-neon: #3a3a42;
+  --vz-line: rgba(30, 30, 34, 0.4);
+  --vz-fill: rgba(30, 30, 34, 0.06);
+  --vz-tile: rgba(30, 30, 34, 0.1);
+  --vz-glow: rgba(30, 30, 34, 0.35);
+  --vz-ink: #f2f2f3;
+}
+
+/* Neon stroke used by the dark solution diagrams. */
+.amp-neon { filter: drop-shadow(0 0 5px var(--vz-glow, rgba(120, 200, 250, 0.8))); }
+.amp-neon-soft { filter: drop-shadow(0 0 8px var(--vz-glow, rgba(120, 200, 250, 0.4))); }
+
+/* Magenta scan line sweeping across the readiness grid. */
+@keyframes amp-scan { 0% { top: 8%; opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { top: 92%; opacity: 0; } }
+.amp-scan { animation: amp-scan 4.5s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+
+/* The thin vertical rules that frame the content column on every section.
+   The inner padding keeps content clear of the rules instead of butting
+   against them (the rules sit on the border box, padding does not move them). */
+.amp-rails {
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+@media (min-width: 640px) {
+  .amp-rails { padding-left: 2.75rem; padding-right: 2.75rem; }
+}
+/* The two vertical hairlines this used to draw down the sides are gone. They
+   were framing every band on every page, and a frame repeated that many times
+   stops reading as structure and starts reading as a border the content is
+   trapped in. The class stays for its padding, which the sections are laid out
+   against. */
+.amp-panel-hover { transition: background-color 300ms ease, border-color 300ms ease; }
+.amp-panel-hover:hover { background-color: var(--amp-panel-hi); border-color: rgba(255, 255, 255, 0.2); }
+
+/* Faint technical grid, masked so it dissolves toward the edges. */
+.amp-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 68px 68px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 10%, transparent 75%);
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 10%, transparent 75%);
+}
+
+/* Per-character headline reveal (blur + rise), staggered from inline delays. */
+@keyframes amp-char-in {
+  from { opacity: 0; filter: blur(9px); transform: translateY(0.4em); }
+  to { opacity: 1; filter: blur(0); transform: none; }
+}
+.amp-char { display: inline-block; white-space: pre; animation: amp-char-in 700ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+/* Same reveal for a whole block (badge, button row) rather than per glyph. */
+.amp-in { animation: amp-char-in 700ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+/* Typewriter caret — steps(1) so it snaps on/off like a terminal cursor
+   instead of fading, which would read as a pulse rather than a blink. */
+@keyframes amp-caret { 0%, 45% { opacity: 1; } 55%, 100% { opacity: 0; } }
+.amp-caret { animation: amp-caret 1.05s steps(1, end) infinite; }
+
+/* Paint the document itself while the landing page is mounted, so overscroll
+   and the mobile URL bar never flash the app's own background. */
+html.amp-root, html.amp-root body { background-color: #000007; }
+
+/* Scroll-triggered section reveal (toggled by the useReveal hook). */
+.amp-reveal {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 900ms cubic-bezier(0.16, 1, 0.3, 1), transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.amp-reveal.is-in { opacity: 1; transform: none; }
+
+/* Vertical ticker — the "secured agents" visual, and the connector columns.
+   The reverse exists so adjacent columns can travel against each other: three
+   columns all drifting the same way read as one tall block sliding past, which
+   is a distraction; opposed, they read as a field and the eye settles. */
+@keyframes amp-ticker { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+.amp-ticker { animation: amp-ticker 22s linear infinite; }
+@keyframes amp-ticker-reverse { from { transform: translateY(-50%); } to { transform: translateY(0); } }
+.amp-ticker-reverse { animation: amp-ticker-reverse 26s linear infinite; }
+
+@keyframes amp-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+.amp-float { animation: amp-float 6s ease-in-out infinite; }
+
+@keyframes amp-halo { 0%, 100% { opacity: 0.35; transform: scale(1); } 50% { opacity: 0.75; transform: scale(1.07); } }
+.amp-halo { animation: amp-halo 4.5s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .amp-char, .amp-in, .amp-caret, .amp-ticker, .amp-ticker-reverse, .amp-float, .amp-halo, .amp-scan, .amp-ring,
+  .amp-bands, .amp-wash-drift, .amp-seq, .amp-crawl { animation: none !important; }
+  .amp-lift, .amp-zoom img, .amp-zoom svg { transition: none; }
+  .amp-lift:hover { transform: none; }
+  .amp-reveal { opacity: 1; transform: none; transition: none; }
+}
+
+/* Hero background — bold, organic drift + colour breathing for the blobs. */
+@keyframes hero-blob-1 {
+  0%, 100% { transform: translate(0, 0) scale(1);      opacity: 0.85; }
+  33%      { transform: translate(14%, 9%) scale(1.25); opacity: 1; }
+  66%      { transform: translate(-8%, 16%) scale(1.08); opacity: 0.72; }
+}
+@keyframes hero-blob-2 {
+  0%, 100% { transform: translate(0, 0) scale(1.05);    opacity: 0.8; }
+  33%      { transform: translate(-16%, -10%) scale(1.3); opacity: 1; }
+  66%      { transform: translate(10%, -6%) scale(1.12); opacity: 0.7; }
+}
+@keyframes hero-blob-3 {
+  0%, 100% { transform: translate(0, 0) scale(1.1);     opacity: 0.78; }
+  33%      { transform: translate(12%, -12%) scale(0.9); opacity: 1; }
+  66%      { transform: translate(-12%, 8%) scale(1.18); opacity: 0.72; }
+}
+.hero-blob-1 { animation: hero-blob-1 16s ease-in-out infinite; }
+.hero-blob-2 { animation: hero-blob-2 13s ease-in-out infinite; }
+.hero-blob-3 { animation: hero-blob-3 19s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-blob-1, .hero-blob-2, .hero-blob-3 { animation: none; }
+}
+
+/* react-grid-layout theming */
+.react-grid-item.react-grid-placeholder {
+  background: hsl(var(--primary) / 0.2) !important;
+  border-radius: var(--radius);
+}
+.react-grid-item > .react-resizable-handle::after {
+  border-right-color: hsl(var(--muted-foreground));
+  border-bottom-color: hsl(var(--muted-foreground));
+}
+
+/* ── Aucune barre de defilement, nulle part ─────────────────────────────────
+   (01/12/2026) Ni sur la fenetre ni dans les conteneurs internes. Le
+   defilement ne change pas — molette, trackpad, clavier, barre d'espace et
+   glisser tactile fonctionnent comme avant ; seul le rail gris disparait.
+
+   `scrollbar-gutter: stable` n'est PAS pose : il reserverait la place de la
+   barre qu'on vient de retirer. */
+* {
+  scrollbar-width: none;                                            /* Firefox */
+  -ms-overflow-style: none;                                         /* legacy Edge/IE */
+}
+*::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;                                                    /* Chrome/Safari */
+}
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-thumb,
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+/* `.scrollbar-slim` et `.scrollbar-hide` restent comme noms : du code les
+   porte encore, et ils ne font desormais rien de plus que la regle ci-dessus. */
+.scrollbar-slim::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* Hide the window scrollbar while a marketing/landing page is mounted (the
+   MarketingShell toggles this class on <html>). Scrolling still works. */
+/* ── Keyboard focus, marketing pages ────────────────────────────────────────
+   The marketing pages draw their own buttons, links and fields, which means
+   they had also quietly opted out of a visible focus ring: a tab through the
+   nav, the pricing switch or the contact form landed on whatever the browser
+   defaults to over a white ground, which is usually nothing you can see.
+
+   One ring for everything, in the bright cut of the accent. #2893CC is 3.4:1 on
+   white and 5.8:1 on the darkest tone — as a non-text graphic both clear the
+   3:1 the rule asks for, so a single value works on every ground the canvas
+   passes through. Offset so it never sits on the element's own border. */
+.amplify a:focus-visible,
+.amplify button:focus-visible,
+.amplify input:focus-visible,
+.amplify textarea:focus-visible,
+.amplify select:focus-visible,
+.amplify summary:focus-visible,
+.amplify [tabindex]:focus-visible {
+  outline: 2px solid #2893cc;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* ── La barre de defilement de la fenetre ───────────────────────────────────
+   (01/12/2026) Elle est retiree PARTOUT : sur le site comme dans
+   l'application, elle posait un rail gris contre le bord droit de chaque
+   page. Le defilement, lui, ne change pas — molette, trackpad, clavier et
+   barre d'espace fonctionnent comme avant.
+
+   Seule la barre de la FENETRE part. Les conteneurs internes gardent le filet
+   de 6 px defini plus haut : sans lui, rien ne dit qu'un panneau defile. */
+html,
+body,
+html.mkt-no-scrollbar {
+  scrollbar-width: none;      /* Firefox */
+  -ms-overflow-style: none;   /* legacy Edge/IE */
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+html.mkt-no-scrollbar::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;              /* Chrome/Safari */
+}
+
+/* Rotating "run active" border for the prompt input: a comet of the accent colour
+   travels around the rounded border while an agent run is in progress. */
+@property --prompt-run-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes prompt-run-spin {
+  to {
+    --prompt-run-angle: 360deg;
+  }
+}
+.prompt-run-border::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.6px; /* border thickness */
+  background: conic-gradient(
+    from var(--prompt-run-angle),
+    hsl(var(--primary) / 0) 0deg,
+    hsl(var(--primary) / 0.95) 55deg,
+    hsl(var(--primary) / 0) 135deg,
+    hsl(var(--primary) / 0) 180deg,
+    hsl(var(--primary) / 0.6) 235deg,
+    hsl(var(--primary) / 0) 300deg,
+    hsl(var(--primary) / 0) 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: prompt-run-spin 1.8s linear infinite;
+  pointer-events: none;
+  z-index: 20;
+}
+@media (prefers-reduced-motion: reduce) {
+  .prompt-run-border::before {
+    animation-duration: 4s;
+  }
+}
+
+/* Animated multicolour glow that fades INWARD over the E2E preview edges: a
+   bright rotating conic gradient at the border, masked so it's strong at the
+   edges and transparent toward the centre. */
+@property --e2e-halo-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes e2e-halo-spin {
+  to { --e2e-halo-angle: 360deg; }
+}
+.e2e-inner-halo {
+  background: conic-gradient(
+    from var(--e2e-halo-angle),
+    #6366f1, #a855f7, #ec4899, #f59e0b, #10b981, #22d3ee, #3b82f6, #6366f1
+  );
+  /* Uniform glowing ring on ALL FOUR EDGES: keep only a border-width band using
+     two stacked masks composited with exclude (full box minus an inset box). */
+  padding: 12px;                         /* halo thickness — band fades within this */
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.8;
+  mix-blend-mode: screen;
+  filter: blur(6px) saturate(1.2);
+  animation: e2e-halo-spin 6s linear infinite;
+}
+/* Soft multicolour glow that sits BEHIND the preview card and bleeds outward
+   onto the dark panel (the diffuse coloured corners). */
+.e2e-halo-bg {
+  background: conic-gradient(
+    from var(--e2e-halo-angle),
+    #6366f1, #a855f7, #ec4899, #f59e0b, #10b981, #22d3ee, #3b82f6, #6366f1
+  );
+  filter: blur(38px) saturate(1.1);
+  opacity: 0.22;
+  animation: e2e-halo-spin 9s linear infinite;
+}
+/* Static fallback when @property isn't supported. */
+@supports not (background: conic-gradient(from var(--e2e-halo-angle), red, blue)) {
+  .e2e-inner-halo,
+  .e2e-halo-bg {
+    background: linear-gradient(120deg, #6366f1, #a855f7, #ec4899, #f59e0b, #10b981, #3b82f6);
+    animation: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .e2e-inner-halo,
+  .e2e-halo-bg { animation: none; }
+}
+
+/* ── SiriOrb — pure-CSS animated agent orb (replaces the 3D Spline orb) ─────── */
+@property --siri-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.siri-orb {
+  display: grid;
+  grid-template-areas: "stack";
+  overflow: hidden;
+  border-radius: 50%;
+  position: relative;
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.03) 30%, transparent 70%);
+}
+.dark .siri-orb {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 30%, transparent 70%);
+}
+.siri-orb::before {
+  content: "";
+  display: block;
+  grid-area: stack;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background:
+    conic-gradient(from calc(var(--siri-angle) * 1.2) at 30% 65%, var(--c3) 0deg, transparent 45deg 315deg, var(--c3) 360deg),
+    conic-gradient(from calc(var(--siri-angle) * 0.8) at 70% 35%, var(--c2) 0deg, transparent 60deg 300deg, var(--c2) 360deg),
+    conic-gradient(from calc(var(--siri-angle) * -1.5) at 65% 75%, var(--c1) 0deg, transparent 90deg 270deg, var(--c1) 360deg),
+    conic-gradient(from calc(var(--siri-angle) * 2.1) at 25% 25%, var(--c2) 0deg, transparent 30deg 330deg, var(--c2) 360deg),
+    conic-gradient(from calc(var(--siri-angle) * -0.7) at 80% 80%, var(--c1) 0deg, transparent 45deg 315deg, var(--c1) 360deg),
+    radial-gradient(ellipse 120% 80% at 40% 60%, var(--c3) 0%, transparent 50%);
+  filter: blur(var(--siri-blur, 8px)) contrast(var(--siri-contrast, 1.8)) saturate(1.2);
+  animation: siri-rotate var(--siri-duration, 20s) linear infinite;
+  transform: translateZ(0);
+  will-change: transform;
+}
+.siri-orb::after {
+  content: "";
+  display: block;
+  grid-area: stack;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 45% 55%, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 30%, transparent 60%);
+  mix-blend-mode: overlay;
+}
+@keyframes siri-rotate {
+  from { --siri-angle: 0deg; }
+  to { --siri-angle: 360deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .siri-orb::before { animation: none; }
+}
+
+/* ── Whiteboard (Excalidraw) — softer, more pro chrome ──────────────────────
+   Scoped under .fos-wb so we never touch Excalidraw elsewhere. We override the
+   exposed CSS variables + the floating islands for rounder corners, gentler
+   shadows and subtler borders. */
+.fos-wb .excalidraw {
+  --ui-font: inherit;
+  --border-radius-lg: 14px;
+  --border-radius-md: 10px;
+}
+/* Floating panels: toolbar, left menu, zoom, library, side panels. */
+.fos-wb .excalidraw .Island,
+.fos-wb .excalidraw .App-toolbar,
+.fos-wb .excalidraw .App-menu__left,
+.fos-wb .excalidraw .layer-ui__wrapper__footer-left,
+.fos-wb .excalidraw .layer-ui__wrapper__footer-right .Island,
+.fos-wb .excalidraw .dropdown-menu .Island,
+.fos-wb .excalidraw .App-menu_top .buttonList {
+  border-radius: 14px !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px -8px rgba(0, 0, 0, 0.18) !important;
+  border: 1px solid hsl(var(--border) / 0.7) !important;
+  backdrop-filter: blur(8px);
+}
+/* The main top toolbar — slightly more padding + soft surface. */
+.fos-wb .excalidraw .App-toolbar {
+  padding: 6px !important;
+  gap: 2px;
+}
+/* Tool buttons: rounder, calmer hover/active. */
+.fos-wb .excalidraw .ToolIcon__icon,
+.fos-wb .excalidraw .ToolIcon {
+  border-radius: 10px !important;
+}
+.fos-wb .excalidraw .ToolIcon:hover .ToolIcon__icon {
+  background: hsl(var(--secondary)) !important;
+}
+.fos-wb .excalidraw .ToolIcon__icon[aria-checked="true"],
+.fos-wb .excalidraw .ToolIcon--selected .ToolIcon__icon {
+  background: hsl(var(--primary) / 0.16) !important;
+  color: hsl(var(--primary)) !important;
+}
+/* Bottom zoom / undo pills + help — match the soft radius. */
+.fos-wb .excalidraw .zoom-actions,
+.fos-wb .excalidraw .undo-redo-buttons {
+  border-radius: 12px !important;
+}
+/* Hint text under the toolbar — quieter. */
+.fos-wb .excalidraw .HintViewer { opacity: 0.6; font-size: 12px; }
+
+/* Hide Excalidraw's built-in "Library" toggle — we drive libraries from our own
+   header "Libraries" panel, so the native one is a duplicate. */
+.fos-wb .excalidraw .default-sidebar-trigger,
+.fos-wb .excalidraw [data-testid="sidebar-trigger"] { display: none !important; }
+
+/* ── Marketing hero — Inter / Instrument Serif + entrance animations ──────── */
+.font-inter { font-family: 'Inter', sans-serif; }
+.font-instrument-serif { font-family: 'Instrument Serif', serif; }
+
+@keyframes fade-rise {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-rise { animation: fade-rise 0.8s ease-out both; }
+.animate-fade-rise-delay { animation: fade-rise 0.8s ease-out 0.2s both; }
+.animate-fade-rise-delay-2 { animation: fade-rise 0.8s ease-out 0.4s both; }
+
+/* ── Chat-preview channel feed (agent collaboration + <ChatPreview />) ─────── */
+@keyframes message-appear {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-message-appear {
+  animation: message-appear 0.3s ease-out forwards;
+}
+.liquid-glass {
+  background: rgba(255, 255, 255, 0.01);
+  background-blend-mode: luminosity;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: none;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.1);
+  position: relative;
+  overflow: hidden;
+}
+.liquid-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.4px;
+  background: linear-gradient(180deg,
+    rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.15) 20%,
+    rgba(255,255,255,0) 40%, rgba(255,255,255,0) 60%,
+    rgba(255,255,255,0.15) 80%, rgba(255,255,255,0.45) 100%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.font-jakarta { font-family: 'Plus Jakarta Sans', sans-serif; }
+.font-poppins { font-family: 'Poppins', 'Inter', sans-serif; }
+/* Metamorphous — decorative display serif for the hero + section headings. */
+.font-metamorphous { font-family: 'Metamorphous', 'Instrument Serif', serif; }
+/* Figures in stat cards. They were set in Doto, a dot-matrix display face;
+   since the Hunar register (04/10/2026) they use the app's Geist, medium and
+   tightly tracked like the site's figures, with tabular digits so a column of
+   numbers lines up. `font-bitcount` stays as a legacy alias. */
+.font-stat-number,
+.font-bitcount {
+  font-family: "Geist", "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Agent chat reply formatting — the app's Geist, comfortable rhythm, bordered tables. */
+.chat-prose {
+  font-family: inherit;
+  font-size: 14.25px;
+  line-height: 1.72;
+  letter-spacing: -0.006em;
+  color: hsl(var(--foreground) / 0.9);
+}
+.chat-prose > :first-child { margin-top: 0; }
+.chat-prose > :last-child { margin-bottom: 0; }
+.chat-prose p { margin: 0.72em 0; }
+.chat-prose h1, .chat-prose h2, .chat-prose h3, .chat-prose h4 {
+  font-weight: 600; line-height: 1.3; letter-spacing: -0.014em;
+  margin: 1.3em 0 0.5em; color: hsl(var(--foreground));
+}
+.chat-prose h1 { font-size: 1.35em; }
+.chat-prose h2 { font-size: 1.2em; }
+.chat-prose h3 { font-size: 1.05em; }
+.chat-prose ul, .chat-prose ol { margin: 0.6em 0; padding-left: 1.4em; }
+.chat-prose li { margin: 0.25em 0; }
+.chat-prose ul { list-style: disc; }
+.chat-prose ol { list-style: decimal; }
+.chat-prose a { color: hsl(var(--primary)); text-decoration: underline; text-underline-offset: 2px; }
+.chat-prose strong { font-weight: 600; }
+.chat-prose code {
+  font-family: ui-monospace, 'SFMono-Regular', monospace;
+  font-size: 0.86em; padding: 0.12em 0.38em; border-radius: 5px;
+  background: hsl(var(--secondary)); border: 1px solid hsl(var(--border));
+}
+.chat-prose pre {
+  margin: 0.8em 0; padding: 0.9em 1em; border-radius: 10px; overflow-x: auto;
+  background: #0b0b0f; border: 1px solid hsl(var(--border)); color: #e4e4e7;
+}
+.chat-prose pre code { background: transparent; border: 0; padding: 0; font-size: 0.82em; }
+.chat-prose blockquote {
+  margin: 0.8em 0; padding: 0.2em 0 0.2em 1em;
+  border-left: 3px solid hsl(var(--primary) / 0.5); color: hsl(var(--muted-foreground));
+}
+.chat-prose hr { margin: 1.2em 0; border: 0; border-top: 1px solid hsl(var(--border)); }
+/* Bordered, readable tables */
+.chat-prose table {
+  width: 100%; margin: 0.9em 0; border-collapse: collapse; font-size: 0.9em;
+  border: 1px solid hsl(var(--border)); border-radius: 10px; overflow: hidden; display: table;
+}
+.chat-prose thead { background: hsl(var(--secondary)); }
+.chat-prose th {
+  text-align: left; font-weight: 600; padding: 0.55em 0.8em;
+  border-bottom: 1px solid hsl(var(--border)); white-space: nowrap;
+}
+.chat-prose td { padding: 0.5em 0.8em; border-top: 1px solid hsl(var(--border) / 0.6); }
+.chat-prose tbody tr:nth-child(even) { background: hsl(var(--muted) / 0.35); }
+.chat-prose td + td, .chat-prose th + th { border-left: 1px solid hsl(var(--border) / 0.6); }
+
+/* Markdown tables of agents and the assistant (AgentMarkdown MdTable): framed,
+   scrollable, numeric columns right-aligned, sortable headers, copy / CSV bar. */
+.md-table {
+  margin: 0.9em 0; border: 1px solid hsl(var(--border)); border-radius: 10px;
+  overflow: hidden; background: hsl(var(--card) / 0.5);
+}
+.md-table-scroll { overflow-x: auto; scrollbar-width: none; }
+.md-table table, .chat-prose .md-table table {
+  width: 100%; margin: 0; border: 0; border-radius: 0; border-collapse: collapse;
+  font-size: 0.9em; display: table;
+}
+.md-table th, .chat-prose .md-table th {
+  text-align: left; font-weight: 500; font-size: 0.86em; color: hsl(var(--muted-foreground));
+  padding: 0.55em 0.85em; background: hsl(var(--muted) / 0.45);
+  border-bottom: 1px solid hsl(var(--border)); white-space: nowrap;
+}
+.md-table td, .chat-prose .md-table td {
+  padding: 0.55em 0.85em; vertical-align: top; border-top: 1px solid hsl(var(--border) / 0.55);
+}
+.md-table td + td, .md-table th + th, .chat-prose .md-table td + td, .chat-prose .md-table th + th { border-left: 0; }
+.md-table tbody tr:first-child td { border-top: 0; }
+.md-table tbody tr:nth-child(even), .chat-prose .md-table tbody tr:nth-child(even) { background: transparent; }
+.md-table tbody tr:hover { background: hsl(var(--muted) / 0.3); }
+.md-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.md-table-sort {
+  display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit;
+  background: none; border: 0; padding: 0; cursor: pointer;
+}
+.md-table-sort:hover { color: hsl(var(--foreground)); }
+.md-table th.num .md-table-sort { flex-direction: row-reverse; }
+.md-table-bar {
+  display: flex; align-items: center; gap: 12px; padding: 0.4em 0.85em;
+  border-top: 1px solid hsl(var(--border) / 0.55); font-size: 11px; color: hsl(var(--muted-foreground));
+}
+.md-table-bar span { margin-right: auto; }
+.md-table-bar button { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; }
+.md-table-bar button:hover { color: hsl(var(--foreground)); }
+
+/* ── Document previews (Knowledge collections workspace) ─────────────────── */
+/* docx-preview lays out Word-like pages; center them and give the wrapper room. */
+.docx-host .docx-wrapper { background: transparent; padding: 0; }
+.docx-host .docx-wrapper > section.docx {
+  margin: 0 auto 1rem; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+/* Spreadsheet (SheetJS sheet_to_html) → a real bordered grid. */
+.sheet-preview table { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 12px; color: #1f2937; }
+.sheet-preview th, .sheet-preview td {
+  border: 1px solid #d1d5db; padding: 4px 10px; white-space: nowrap; text-align: left; vertical-align: top;
+}
+.sheet-preview tr:first-child td { background: #f3f4f6; font-weight: 600; position: sticky; top: 0; }
+.sheet-preview td[data-t="n"] { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Print: when a report is on screen, isolate it for clean PDF export. */
+@media print {
+  .no-print { display: none !important; }
+  body * { visibility: hidden; }
+  .report-root, .report-root * { visibility: visible; }
+  .report-root { position: absolute; left: 0; top: 0; width: 100%; padding: 0 8mm; }
+  /* Avoid breaking charts/cards across pages where possible. */
+  figure, table, section { break-inside: avoid; }
+}
+
+/* ── Studio agents — premium animated border ────────────────────────────────
+   Marks the specialized agents (Vibe Code / Testing / Simulations) apart from
+   ordinary templates: a slow conic gradient rotating around the card edge,
+   masked to a thin band, plus a diffuse glow that only wakes up on hover.
+   Same @property technique as the e2e halo above, so it degrades identically
+   on browsers without registered custom properties. */
+@property --studio-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes studio-border-spin {
+  to { --studio-angle: 360deg; }
+}
+.studio-border {
+  position: relative;
+  isolation: isolate;
+}
+/* The band itself — sits ON the card edge, never over the content. */
+.studio-border::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--studio-angle),
+    #7c3aed, #22d3ee, #a855f7, #f472b6, #7c3aed
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: studio-border-spin 6s linear infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+/* Outer bloom — kept at 0 until hover so a grid of studio cards stays calm. */
+.studio-border::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--studio-angle),
+    #7c3aed, #22d3ee, #a855f7, #f472b6, #7c3aed
+  );
+  filter: blur(14px);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  animation: studio-border-spin 6s linear infinite;
+  pointer-events: none;
+  z-index: -1;
+}
+.studio-border:hover::after { opacity: 0.35; }
+
+@supports not (background: conic-gradient(from var(--studio-angle), red, blue)) {
+  .studio-border::before {
+    background: linear-gradient(120deg, #7c3aed, #22d3ee, #a855f7, #f472b6);
+    animation: none;
+  }
+  .studio-border::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-border::before,
+  .studio-border::after { animation: none; }
+}
+
+/* ── Soft range (components/ui/soft-form.tsx) ────────────────────────────────
+   The native slider, restyled end to end: a thin rounded track and a plain
+   round thumb, so it belongs with the other soft controls instead of wearing
+   the OS widget. */
+.soft-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 20px;
+  background: transparent;
+  cursor: pointer;
+}
+.soft-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: hsl(var(--muted));
+}
+.soft-range::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: hsl(var(--muted));
+}
+.soft-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -5px;
+  height: 16px;
+  width: 16px;
+  border-radius: 9999px;
+  background: hsl(var(--primary));
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  transition: transform 0.15s ease;
+}
+.soft-range::-moz-range-thumb {
+  height: 16px;
+  width: 16px;
+  border: 0;
+  border-radius: 9999px;
+  background: hsl(var(--primary));
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}
+.soft-range:active::-webkit-slider-thumb { transform: scale(1.15); }
+.soft-range:focus-visible { outline: none; }
+.soft-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px hsl(var(--primary) / 0.25); }
+.soft-range:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ── Agent terminal ──────────────────────────────────────────────────────────
+   The terminal wears the app's skin instead of a fixed black-and-cyan one:
+   every colour below is derived from the theme tokens, so it follows Light,
+   Dark and each named skin (Ocean, Sand, Crimson…) with no per-theme rule.
+
+   Only the ground is computed rather than taken as-is — pushed a little darker
+   than `--card` so the session reads as recessed (a soft grey under a light
+   skin, a deeper black under a dark one) — and the chrome is lifted off it. */
+.agent-terminal {
+  --term-bg: color-mix(in srgb, hsl(var(--card)) 95%, #000);
+  --term-chrome: color-mix(in srgb, var(--term-bg) 94%, hsl(var(--foreground)));
+  --term-border: hsl(var(--border));
+
+  --term-fg: hsl(var(--foreground));          /* the command line itself */
+  --term-out: hsl(var(--muted-foreground));   /* its output */
+  --term-dim: hsl(var(--muted-foreground) / 0.75);
+  --term-note: hsl(var(--muted-foreground) / 0.6);
+
+  --term-prompt: hsl(var(--primary));
+  --term-caret: hsl(var(--accent-2));
+  --term-ok: hsl(var(--accent-2));
+  --term-danger: hsl(var(--destructive));
+  --term-link: hsl(var(--accent-teal));
+  --term-run: hsl(var(--accent-teal));         /* ran on the runner */
+  --term-sbx: hsl(var(--accent-2));            /* ran in the sandbox */
+  --term-run-bg: color-mix(in srgb, var(--term-run) 18%, transparent);
+  --term-sbx-bg: color-mix(in srgb, var(--term-sbx) 18%, transparent);
+  --term-chip-bg: color-mix(in srgb, var(--term-fg) 12%, transparent);
+}
+.dark .agent-terminal {
+  /* A dark skin takes a deeper ground before the terminal stops looking like
+     part of the app, and the teal accents have to be lifted to read on it —
+     the aqua token is the same hue, brighter. */
+  --term-bg: color-mix(in srgb, hsl(var(--card)) 86%, #000);
+  --term-link: hsl(var(--accent-aqua));
+  --term-run: hsl(var(--accent-aqua));
+}
+
+/* ── Agent live activity — the one line that says what the agent is doing ────
+   The live run block has no card, no border and no spinner: the only thing on
+   screen is the sentence, so the sentence has to carry the liveness. Each new
+   activity fades up into place while the previous one fades out above it, and
+   a slow sheen crosses the text so a run that pauses on one step still reads
+   as running rather than as finished. */
+@keyframes agent-activity-in {
+  from { opacity: 0; transform: translateY(5px); filter: blur(2px); }
+  to   { opacity: 1; transform: none;            filter: blur(0); }
+}
+@keyframes agent-activity-out {
+  from { opacity: 1; transform: none;             filter: blur(0); }
+  to   { opacity: 0; transform: translateY(-5px); filter: blur(2px); }
+}
+.agent-activity-in  { animation: agent-activity-in  260ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.agent-activity-out { animation: agent-activity-out 260ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+@keyframes agent-activity-sheen {
+  0%   { background-position: 140% 0; }
+  100% { background-position: -40% 0; }
+}
+.agent-activity-live {
+  background-image: linear-gradient(
+    100deg,
+    hsl(var(--muted-foreground)) 0%,
+    hsl(var(--muted-foreground)) 36%,
+    hsl(var(--foreground)) 50%,
+    hsl(var(--muted-foreground)) 64%,
+    hsl(var(--muted-foreground)) 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: agent-activity-sheen 2.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-activity-in,
+  .agent-activity-out { animation-duration: 1ms; }
+  .agent-activity-live {
+    animation: none;
+    background-image: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    color: hsl(var(--foreground));
+  }
+}
+
+
+/* ── Éditeur de procédure (workflows) ────────────────────────────────────────
+   Une procédure s'écrit comme un document : des lignes numérotées, et des BLOCS
+   posés à l'intérieur des phrases. La ligne est un contenteditable
+   (RichLine.tsx) et ces règles ne concernent que ce qui vit dedans — un élément
+   inséré dans un innerHTML ne passe pas par le moteur de classes.
+
+   Les pastilles sont alignées sur la LIGNE DE BASE du texte, pas centrées :
+   centrée verticalement, une pastille décale la ligne qui la contient, et une
+   phrase dont l'interligne saute au moment où on y pose un outil se lit comme
+   un bug de rendu. */
+.wf-richline {
+  outline: none;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.75;
+  min-height: 1.75em;
+}
+.wf-richline:focus-visible { outline: none; }
+
+.wf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  vertical-align: baseline;
+  margin: 0 0.125rem;
+  padding: 0.0625rem 0.375rem;
+  border-radius: 0.375rem;
+  background: hsl(var(--muted));
+  font-size: 0.9375em;
+  line-height: 1.5;
+  /* Une pastille est un atome : la sélection ne doit pas pouvoir s'arrêter au
+     milieu de son libellé. */
+  user-select: none;
+  cursor: default;
+  transition: background-color 120ms ease;
+}
+.wf-chip:hover { background: hsl(var(--muted) / 0.7); }
+.wf-chip b { font-weight: 600; }
+.wf-chip-label { color: hsl(var(--muted-foreground)); }
+.wf-chip-dot {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+.wf-chip-menu {
+  margin-left: 0.0625rem;
+  padding: 0 0.0625rem;
+  color: hsl(var(--muted-foreground) / 0.7);
+  cursor: pointer;
+  border-radius: 0.25rem;
+  line-height: 1;
+}
+.wf-chip-menu:hover { color: hsl(var(--foreground)); }
+
+/* L'invite qui défile sur une ligne de procédure vide (RichLine → CyclingHint).
+   Une simple apparition : la phrase entre par le bas et se pose. Assez pour
+   qu'on remarque le changement, assez court pour ne pas retenir le regard de
+   quelqu'un qui est en train d'écrire. */
+@keyframes wf-hint-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.wf-hint { animation: wf-hint-in 260ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-hint { animation: none; }
+}
+
+/* Les étiquettes d'axe vertical des graphes d'analytics. `vertical-lr` plutôt
+   qu'une rotation : la rotation garde la boîte horizontale et casse la mise en
+   page autour, alors que le mode d'écriture vertical réserve la bonne place. */
+.vertical-text {
+  writing-mode: vertical-lr;
+  transform: rotate(180deg);
+  white-space: nowrap;
+}
+
+/* ── La fin d'un titre, en retrait ───────────────────────────────────────────
+   Sous le registre Atlas, ces quelques mots (un prénom dans le salut, la fin
+   d'un titre de page) passaient en serif italique. Le registre Hunar n'a
+   qu'une famille : ils gardent la police du titre et prennent le gris du
+   texte courant, ce qui fait deux tons dans une même ligne au lieu de deux
+   voix. Le nom de classe reste, pour ne pas toucher aux appels. */
+.serif-accent {
+  font-family: inherit;
+  font-style: normal;
+  color: hsl(var(--text-tertiary));
+}
+
+/* ── L'onglet « Collaborators » : arc-en-ciel animé (texte ET icône) ──────────
+   Le texte porte un dégradé arc-en-ciel découpé sur les glyphes qui défile en
+   boucle ; l'icône, elle, n'est pas du texte, donc on la teinte d'une couleur
+   saturée que l'on fait tourner dans la roue chromatique (hue-rotate) à la
+   même cadence — les deux parcourent le spectre ensemble. Coupé net pour qui a
+   demandé moins d'animation. */
+.sd-rainbow-text {
+  font-weight: 600;
+  background-image: linear-gradient(
+    90deg,
+    #ff9a1f, #ff5a3c, #ff2e63, #c23bdc, #3a2bff, #c23bdc, #ff2e63, #ff9a1f
+  );
+  background-size: 200% 100%;
+  background-position: 0% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: sd-rainbow-slide 6s linear infinite;
+}
+@keyframes sd-rainbow-slide {
+  to { background-position: -200% 0; }
+}
+.sd-rainbow-icon {
+  color: #ff2e63;
+  animation: sd-rainbow-hue 6s linear infinite;
+}
+@keyframes sd-rainbow-hue {
+  to { filter: hue-rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sd-rainbow-text, .sd-rainbow-icon { animation: none; }
+}
+
+
+/* ── La surface de création (studio) ─────────────────────────────────────────
+   Les trois onglets qui fabriquent quelque chose — Workflows, Outils, Lots —
+   partagent la même page : on décrit ce qu'on veut à un agent, ou on l'assemble
+   soi-même. Les règles ici sont celles que Tailwind ne sait pas écrire.
+
+   Le champ de description porte un contour dégradé (le halo cyan/violet de la
+   référence, rendu en FILET : un flou autour d'un champ, c'est la signature
+   « IA » qu'on s'interdit). */
+.studio-ring {
+  position: relative;
+  border-radius: 18px;
+  background: hsl(var(--background));
+}
+.studio-ring::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 20px;
+  padding: 2px;
+  background: linear-gradient(115deg, hsl(188 70% 62%), hsl(256 62% 62%) 55%, hsl(268 62% 66%));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* Le canevas de l'assemblage : la trame de points de la référence. */
+.studio-canvas {
+  background-color: hsl(var(--sd-ground));
+  background-image: radial-gradient(circle, hsl(var(--foreground) / 0.14) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+:root.dark .studio-canvas {
+  background-image: radial-gradient(circle, hsl(0 0% 100% / 0.08) 1px, transparent 1px);
+}
+
+/* Les titres d'accueil du studio : la seule graisse au-dessus de 500 dans
+   l'app — un titre de 40 px à 500 flotte, la planche le porte à 600. */
+.studio-display { font-weight: 600; letter-spacing: -0.03em; }
+:root[data-typo="app"] .studio-display { font-weight: 600; }
+
+/* ── Les barres de la coque ───────────────────────────────────────────────────
+   (30/11/2026) En CLAIR, une seule surface est colorée : le RAIL, en bleu
+   vif, avec la marque en tête. Tout le reste — le panneau de section, la
+   barre du haut et le fond sur lequel le contenu est posé — forme un seul
+   champ gris clair, sans couture entre eux.
+
+   (01/12/2026) La planche sombre est passée au gris neutre, mais le RAIL
+   garde son bleu vif dans les deux thèmes : c'est la seule surface de marque
+   de la coque, et contre un gris #111 elle ressort encore mieux. */
+.sd-rail {
+  /* (10/12/2026) Le rail prend l'encre des panneaux Swarm, #0b0c13, dans les
+     deux thèmes : une bande sombre comme les panneaux du site. */
+  background: #0b0c13;
+  color: #f1f2f6;
+  --foreground: 228 23% 95.5%;
+  --sidebar-foreground: 233 9% 70%;
+  --muted-foreground: 233 9% 62.5%;
+  --text-secondary: 228 15% 85%;
+  --text-tertiary: 233 9% 62.5%;
+  /* Ce qui est actif passe au blanc cassé, l'encre écrite dessus. */
+  --primary: 228 23% 95.5%;
+  --primary-foreground: 233 27% 5.9%;
+  --border: 235 15% 16%;
+  --sidebar-border: 235 15% 16%;
+  --muted: 235 15% 14%;
+  --accent: 235 15% 15%;
+  --accent-foreground: 228 23% 95.5%;
+  --sidebar-accent: 235 15% 15%;
+}
+:root.dark .sd-rail {
+  box-shadow: inset -1px 0 0 rgba(241, 242, 246, 0.06);
+}
+
+/* ── Une ligne de navigation ─────────────────────────────────────────────────
+   (01/12/2026) En sombre, l'onglet ouvert prend une PLAQUE GRISE et son texte
+   passe au blanc cassé, comme sur la référence — pas un lavis de la couleur
+   d'action. En clair, le lavis bleu reste : sur du blanc il se lit, et c'est
+   le choix fait le 30/11. Les deux classes vivent ici plutôt que dans les
+   utilitaires Tailwind, parce que seule une règle CSS peut dépendre du
+   thème. */
+.nav-on {
+  background: hsl(var(--sidebar-accent));
+  color: hsl(var(--primary));
+}
+.nav-off:hover {
+  background: hsl(var(--sidebar-accent) / 0.6);
+  color: hsl(var(--foreground));
+}
+:root.dark .nav-on {
+  background: #2a2a2a;
+  color: hsl(var(--foreground));
+}
+:root.dark .nav-off:hover {
+  background: #1e1e1e;
+  color: hsl(var(--foreground));
+}
+
+/* Le champ : le gris clair de l'app, d'un seul tenant sous la barre, le
+   panneau et le contenu. */
+.sd-field {
+  background: hsl(var(--sd-ground));
+}
+.sd-nav-panel,
+.sd-topbar {
+  background: transparent;
+}
+
+/* ── Les surfaces du tableau ──────────────────────────────────────────────────
+   (30/11/2026) Le tableau a trois couleurs en plus du blanc : le bleu vif du
+   héros, l'ENCRE de la page de présentation (#0a0e1f) et le CITRON. Elles ne
+   sont pas décoratives — chacune dit quelque chose :
+
+     · blanc  : la mesure ordinaire ;
+     · bleu   : ce qui est à vous, ce que vous pilotez (la bannière d'un agent) ;
+     · encre  : le chiffre qui compte, celui qu'on regarde en premier ;
+     · citron : ce qui est allé au bout.
+
+   Le rayon et l'ombre viennent de la même grammaire que les cartes du site :
+   20 px, un filet, et une ombre longue et basse plutôt qu'un contour. */
+.sd-surface {
+  border-radius: 20px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+  box-shadow: 0 1px 2px rgba(10, 14, 31, 0.04), 0 18px 32px -26px rgba(10, 14, 31, 0.3);
+}
+/* (10/12/2026) Registre Swarm : l'encre et la « marque » sont deux panneaux
+   sombres (la marque un cran plus clair, avec un filet), et ce qui est allé au
+   bout porte la gamme des particules, orange → rose → magenta. */
+.sd-surface-ink {
+  border-radius: 20px;
+  border: 1px solid rgba(241, 242, 246, 0.06);
+  background: #0b0c13;
+  color: #f1f2f6;
+}
+.sd-surface-brand {
+  border-radius: 20px;
+  border: 1px solid rgba(241, 242, 246, 0.08);
+  background: #13141c;
+  color: #f1f2f6;
+}
+.sd-surface-lime {
+  border-radius: 20px;
+  border: 1px solid transparent;
+  background: linear-gradient(120deg, #ff9a1f 0%, #ff2e63 55%, #c23bdc 100%);
+  color: #ffffff;
+}
+/* Ce qui est dessiné dans ces surfaces : les gris de l'app n'y ont plus de
+   sens, il faut l'opacité de la couleur portée. */
+.sd-surface-ink .sd-dim,
+.sd-surface-brand .sd-dim { color: rgba(241, 242, 246, 0.62); }
+.sd-surface-lime .sd-dim { color: rgba(255, 255, 255, 0.78); }
+
+/* (10/12/2026) La gamme des particules Swarm, posée dans le texte : le nom
+   dans le salut de l'accueil, ce qui est « vivant ». */
+.sd-swarm-text {
+  background-image: var(--swarm-ramp);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* (11/12/2026) La console : ce qui entre monte d'un cran, le curseur de la
+   demande d'exemple clignote. */
+@keyframes sd-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.sd-rise { animation: sd-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+@keyframes sd-caret { 50% { opacity: 0; } }
+.sd-caret { animation: sd-caret 1s steps(1) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .sd-rise, .sd-caret { animation: none; }
+}
+
+/* ── La DA de Lovable, pour les tableaux de bord seulement ──────────────────────
+   (12/12/2026) Choix de la personne : la COLORIMÉTRIE de Lovable vaut pour les
+   tableaux de bord (/app/… : Cyberpo et Cyberlogie), et pour eux seuls. Le
+   site public, la connexion et la sélection des organisations gardent la DA
+   sobre. Classe `.da-lovable` posée sur <html> selon l'adresse
+   (appTypography.ts), APRÈS `.sd-brand` dans ce fichier pour l'emporter.
+     sombre : gris neutres #1c1c1c (le sol, la barre latérale), #222 (le
+              contenu), #272727 (les cartes), filets #333, texte blanc chaud
+              #fcfbf8 ;
+     clair  : le crème #fcfbf8 sous des cartes blanches, filets chauds #ece9e2,
+              encre #1c1c1c ;
+     marque : le dégradé bleu → violet → rose → corail, et le bleu #4a7cf5 pour
+              ce qui est actif. */
+:root.da-lovable {
+  --lv-blue: #4a7cf5;
+  --lv-violet: #8b6cf0;
+  --lv-ramp: linear-gradient(115deg, #4a7cf5 0%, #8b6cf0 35%, #e07ad0 68%, #ef5f6f 100%);
+  --swarm-ramp: var(--lv-ramp);
+}
+:root.da-lovable.dark {
+  --sd-ground: 0 0% 8%;                /* #141414 */
+  --sd-panel: 0 0% 8%;
+  --background: 0 0% 10.2%;            /* #1a1a1a */
+  --foreground: 45 33% 98%;            /* #fcfbf8 */
+  --card: 0 0% 12.2%;                  /* #1f1f1f */
+  --card-foreground: 45 33% 98%;
+  --popover: 0 0% 11.5%;
+  --popover-foreground: 45 33% 98%;
+  --secondary: 0 0% 14.5%;
+  --secondary-foreground: 45 33% 98%;
+  --muted: 0 0% 14.5%;
+  --muted-foreground: 40 4% 63%;       /* #a5a39d */
+  --accent: 0 0% 16%;
+  --accent-foreground: 45 33% 98%;
+  --surface-deep: 0 0% 9%;
+  --catalog-stage: 0 0% 9%;
+  --border: 0 0% 17%;                  /* #2b2b2b */
+  --input: 0 0% 19%;
+  --sidebar: 0 0% 8%;
+  --sidebar-foreground: 40 5% 78%;
+  --sidebar-accent: 0 0% 14.5%;
+  --sidebar-border: 0 0% 17%;
+  --text-secondary: 40 8% 86%;
+  --text-tertiary: 40 4% 63%;
+  --text-placeholder: 40 3% 47%;
+  --primary: 45 33% 98%;
+  --primary-foreground: 0 0% 8%;
+  --primary-soft: 223 89% 63%;         /* #4a7cf5 */
+  --ring: 223 89% 63%;
+  --accent-coral: 352 82% 65%;
+  --accent-teal: 223 89% 63%;
+}
+:root.da-lovable.light {
+  --sd-ground: 45 33% 98%;             /* #fcfbf8 */
+  --sd-panel: 45 33% 98%;
+  --background: 0 0% 100%;
+  --foreground: 0 0% 11%;              /* #1c1c1c */
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 11%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 11%;
+  --secondary: 43 33% 95%;             /* #f7f4ed */
+  --secondary-foreground: 0 0% 11%;
+  --muted: 43 33% 95%;
+  --muted-foreground: 60 1% 37%;       /* #5f5f5d */
+  --accent: 43 25% 93%;
+  --accent-foreground: 0 0% 11%;
+  --surface-deep: 45 33% 97%;
+  --catalog-stage: 43 25% 93%;
+  --border: 43 20% 90%;                /* #ece9e2 */
+  --input: 43 15% 86%;
+  --sidebar: 45 33% 98%;
+  --sidebar-foreground: 60 1% 30%;
+  --sidebar-accent: 43 25% 92%;
+  --sidebar-border: 43 20% 90%;
+  --text-secondary: 0 0% 22%;
+  --text-tertiary: 60 1% 37%;
+  --text-placeholder: 60 1% 55%;
+  --primary: 0 0% 11%;
+  --primary-foreground: 45 33% 98%;
+  --primary-soft: 223 89% 58%;
+  --ring: 223 89% 58%;
+  --accent-coral: 352 82% 60%;
+  --accent-teal: 223 89% 58%;
+}
+/* Le rail de Cyberpo : l'encre de Lovable plutôt que celle de Swarm. */
+:root.da-lovable .sd-rail { background: #101010; }
+:root.da-lovable.light .sd-rail { background: #1c1c1c; }
+/* La ligne ouverte : la plaque grise de Lovable, l'encre dessus. */
+:root.da-lovable.light .nav-on { background: hsl(43 25% 91%); color: hsl(0 0% 11%); }
+:root.da-lovable.light .nav-off:hover { background: hsl(43 25% 94%); color: hsl(0 0% 11%); }
+:root.da-lovable.dark .nav-on { background: #242424; color: hsl(45 33% 98%); }
+:root.da-lovable.dark .nav-off:hover { background: #1c1c1c; color: hsl(45 33% 98%); }
+/* Les panneaux sombres du registre Swarm prennent les gris de Lovable, et ce
+   qui est allé au bout porte sa gamme. */
+:root.da-lovable .sd-surface-ink { background: #171717; border-color: rgba(252, 251, 248, 0.06); color: #fcfbf8; }
+:root.da-lovable .sd-surface-brand { background: #212121; border-color: rgba(252, 251, 248, 0.08); color: #fcfbf8; }
+:root.da-lovable .sd-surface-lime { background: var(--lv-ramp); }
+/* Le dégradé de Lovable, pour les héros des tableaux de bord. */
+.lv-hero {
+  background:
+    radial-gradient(70% 50% at 50% 0%, #1c1c1c 0%, rgba(28, 28, 28, 0) 70%),
+    radial-gradient(50% 40% at 28% 42%, rgba(74, 124, 245, 0.9) 0%, rgba(74, 124, 245, 0) 70%),
+    radial-gradient(55% 45% at 58% 55%, rgba(139, 108, 240, 0.95) 0%, rgba(139, 108, 240, 0) 70%),
+    radial-gradient(55% 45% at 72% 78%, rgba(224, 122, 208, 0.9) 0%, rgba(224, 122, 208, 0) 70%),
+    radial-gradient(70% 45% at 45% 100%, rgba(239, 95, 111, 0.95) 0%, rgba(239, 95, 111, 0) 72%),
+    linear-gradient(180deg, #1c1c1c 0%, #34428a 34%, #8b6cf0 52%, #d985d6 70%, #e8698d 88%, #ef5f6f 100%);
+}
+.lv-ramp-bg { background: var(--lv-ramp, linear-gradient(115deg, #4a7cf5, #8b6cf0, #e07ad0, #ef5f6f)); }
+
+/* Cyberlogie : un texte « en cours » parcouru d'une lueur discrète (pas de halo). */
+.cl-shimmer {
+  background: linear-gradient(90deg, hsl(var(--muted-foreground)) 0%, hsl(var(--muted-foreground)) 40%, hsl(var(--foreground)) 50%, hsl(var(--muted-foreground)) 60%, hsl(var(--muted-foreground)) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: cl-shimmer 2.2s linear infinite;
+}
+.cl-shimmer svg { color: hsl(var(--muted-foreground)); }
+@keyframes cl-shimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+/* Cyberlogie : barre de chargement indéterminée, fine. */
+.cl-progress { position: absolute; inset: 0 auto auto 0; height: 2px; width: 35%; background: #4a7cf5; border-radius: 2px; animation: cl-progress 1.1s cubic-bezier(.4,0,.2,1) infinite; }
+@keyframes cl-progress { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+@media (prefers-reduced-motion: reduce) { .cl-shimmer { animation: none; color: hsl(var(--muted-foreground)); background: none; } .cl-progress { animation-duration: 3s; } }
+/* Cyberlogie : les commandes du canvas de schéma aux couleurs du thème. */
+.cl-schema .react-flow__controls { box-shadow: none; border: 1px solid hsl(var(--border)); border-radius: 10px; overflow: hidden; }
+.cl-schema .react-flow__controls-button { background: hsl(var(--card)); border-bottom: 1px solid hsl(var(--border)); fill: hsl(var(--muted-foreground)); }
+.cl-schema .react-flow__controls-button:hover { background: hsl(var(--accent)); fill: hsl(var(--foreground)); }
+.cl-schema .react-flow__minimap-mask { fill: hsl(var(--background) / 0.7); }
+.cl-schema .react-flow__node { cursor: grab; }

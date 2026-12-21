@@ -1,0 +1,41 @@
+
+/* ══ What the site sells, in one place ═══════════════════════════════════════
+   The nav, the footer, the home page and the product pages all read these, so
+   a product cannot end up named one way in the menu and another on its page.
+   The six solutions stay in ../solutions.ts, which predates this file. */
+
+export type Product = {
+  slug: string;
+  name: string;
+  /** The product word in the lockup bubble (Audiowide, like the navbar). */
+  short: string;
+  /** A real capture of the product, in /public/marketing. */
+  shot: string;
+  shotAlt: string;
+  /** One line for the nav and the home card. */
+  blurb: string;
+  /** Who it is "best for" — the eyebrow on its home band. */
+  bestFor: string;
+};
+
+export const PRODUCTS: Product[] = [
+  {
+    slug: "agents",
+    name: "Cyber Workforce",
+    short: "WORKFORCE",
+    shot: "/marketing/product-agents.jpg",
+    shotAlt: "The Cloud collaborator roster in Cyber: internal and public workers, their tools and models",
+    blurb: "Cloud collaborators that work inside your systems: they read freely, stop for approval before they write, and hand in finished work.",
+    bestFor: "Best for growing teams",
+  },
+  {
+    slug: "govern",
+    name: "Cyber Govern",
+    short: "GOVERN",
+    shot: "/marketing/product-audit.jpg",
+    shotAlt: "The access log in Cyber: every tool call with its Cloud collaborator, result and run",
+    blurb: "The registry, guardrails, approvals and audit trail that keep every Cloud collaborator accountable, for the teams that answer to an auditor.",
+    bestFor: "Best for regulated teams",
+  },
+];
+
